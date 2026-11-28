@@ -465,3 +465,16 @@ body.light #main .panel,body.light #main .card,body.light .perf-shell{box-shadow
 .weekly-settlement-table table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .weekly-settlement-table th, .weekly-settlement-table td { text-align: left; vertical-align: top; padding: 6px; border-bottom: 1px solid var(--line); }
 .weekly-settlement-table summary { cursor: pointer; }
+
+.maintenance-cost-chart{display:flex;gap:12px;flex-wrap:wrap}
+.maintenance-cost-vehicle{flex:1 1 145px;max-width:240px;min-width:0;padding:10px;color:inherit;background:transparent;border:1px solid var(--line);border-radius:10px;cursor:pointer;overflow-wrap:anywhere}
+.maintenance-cost-vehicle:hover,.maintenance-cost-vehicle:focus-visible{border-color:var(--gold)}
+.maintenance-cost-columns{display:flex;gap:5px;justify-content:center;margin-bottom:8px}
+.maintenance-cost-series{flex:0 1 77px;display:grid;grid-template-rows:2.4em 65px;align-items:end;font-size:.8rem}
+.maintenance-cost-track{height:100%;display:flex;align-items:end;justify-content:center;border-bottom:1px solid var(--line)}
+.maintenance-cost-track>span{width:45%;border-radius:4px 4px 0 0;background:#d5a414}
+.maintenance-cost-track>.other{background:#818590}
+.maintenance-cost-panel .tab[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.maintenance-labor-details{padding:10px 0;border-bottom:1px solid var(--line)}
+.maintenance-labor-details summary{cursor:pointer;padding:8px 0}
+.maintenance-labor-details summary strong+strong{margin-inline-start:12px}
