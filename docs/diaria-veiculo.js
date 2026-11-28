@@ -51,8 +51,6 @@
   };
   input.addEventListener('input',preview);
   preview();
-  form.querySelector('.grid').insertAdjacentHTML('beforeend', '<div class="field wide"><label for="vehicle-daily-km-goal">Meta diária de KM</label><input class="control" id="vehicle-daily-km-goal" name="meta_diaria_km" type="number" min="0.01" step="0.01" aria-describedby="vehicle-km-goal-help"><small class="muted" id="vehicle-km-goal-help">Opcional. Referência para o gráfico de Pendências.</small></div>');
-  form.elements.meta_diaria_km.value = vehicle.meta_diaria_km ?? '';
   return result;
  };
 
@@ -68,10 +66,10 @@
   const daily = snapshot || (!old.id || old.status !== 'Concluída' || car !== old.veiculo_id ? positive(vehicle.diaria_trabalho) : 0);
   if (!daily) return;
   const driver = get('motoristas',form.elements.motorista_id?.value || myProfile?.motorista_id || old.motorista_id);
-  const rate = positive(driver.excedente_valor_km);
+  const rate = driverDailyKmGoal(driver) ? 0 : positive(driver.excedente_valor_km);
   const describe = amount => money(amount) + (rate ? ' · ' + (amount/rate).toLocaleString('pt-BR',{maximumFractionDigits:2}) + ' km incluídos' : '');
   block.querySelector('[data-diaria-preview-content]').textContent =
-   (vehicle.modelo || vehicle.placa || 'Veículo') + ' · Inteira: ' + describe(daily) + '. Meia: ' + describe(half(daily)) + '. Se usar dois carros no mesmo dia, o fechamento usa meia diária de cada.';
+   (vehicle.modelo || vehicle.placa || 'Veículo') + ' · Inteira: ' + describe(daily) + '. Meia: ' + describe(half(daily))+ (driverDailyKmGoal(driver) ? ' · Meta diária do motorista: '+driverDailyKmGoal(driver).toLocaleString('pt-BR')+' km' : '') + '. Se usar dois carros no mesmo dia, o fechamento usa meia diária de cada.';
  };
  document.addEventListener('change',e=>{
   if (e.target.name==='veiculo_id' || e.target.name==='data') updateDriverDailyPreview(e.target.form);
@@ -92,13 +90,13 @@
    const missing = mine.filter(v=>v.modalidade_diaria==='combinada'&&!positive(v.valor));
    const rate = positive(driver.excedente_valor_km), base = aggregateDaily(mine,driver);
    const km = mine.reduce((sum,v)=>sum+tripKm(v),0);
-   const allowance = rate ? base/rate : 0, excess = rate ? Math.max(0,km-allowance) : 0;
+   const allowance = weeklyKmAllowance(driver,mine,tripDay,base,rate), excess = Math.max(0,km-allowance);
    const displayKm = value => value.toLocaleString('pt-BR',{maximumFractionDigits:1})+' KM';
    return '<div class="panel" style="margin-top:12px"><strong>'+esc(driver.nome)+'</strong><p class="muted">'+displayKm(km)+' rodados</p><div class="detail-grid">'
     +detailCell('Diárias da semana',money(base))
     +(rate ? detailCell('Franquia semanal',displayKm(allowance))+detailCell('KM excedentes',displayKm(excess))+detailCell('Excedente estimado',money(excess*rate))+detailCell('Total estimado',money(base+excess*rate)) : '')
     +'</div>'
-    +weeklySettlementDetails(start,mine,tripDay,entries=>aggregateDaily(entries,driver),base,km,rate)
+    +weeklySettlementDetails(start,mine,tripDay,entries=>aggregateDaily(entries,driver),base,km,rate,driver,allowance)
     +(!rate ? '<p class="muted">Cadastre a tarifa por KM deste motorista para calcular o excedente.</p>' : '')
     +(missing.length ? '<p class="muted">Aguardando valor combinado em '+missing.length+' viagem(ns). Total provisório.</p>' : '<button type="button" class="btn" data-discount-driver="'+esc(driver.id)+'">Desconto em pendência deste motorista</button>')+'</div>';
   }).join('');
