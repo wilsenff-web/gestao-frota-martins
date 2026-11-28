@@ -2,7 +2,6 @@
  const work = 'Viagem de trabalho';
  const positive = value => Number.isFinite(Number(value)) && Number(value)>0 ? Number(value) : 0;
  const tripDay = trip => trip.data || trip.data_fim;
- const effectiveDaily = (trip, driver) => positive(trip.diaria_veiculo_snapshot) || positive(driver.diaria_padrao);
  const half = daily => Math.round(daily * 50) / 100;
  function aggregateDaily(trips, driver) {
   const days = new Map();
@@ -21,8 +20,7 @@
      cents += Math.round(positive(row.valor) * 100);
      continue;
     }
-    const daily = effectiveDaily(row, driver);
-    const amount = Math.round(100 * (row.modalidade_diaria === 'meia' || (modern && distinct.size>1) ? half(daily) : daily));
+    const amount = Math.round(100 * settlementDailyAmount(row,driver,modern && distinct.size>1));
     if (!modern || !row.veiculo_id) cents += amount;
     else vehicles.set(row.veiculo_id, Math.max(vehicles.get(row.veiculo_id) || 0, amount));
    }

@@ -129,6 +129,17 @@ const vehicleCategory=car=>car?.categoria==='Particular'?'Particular':'Trabalho'
 const categoryForTrip=trip=>vehicleCategory(get('veiculos',trip.veiculo_id));
 
 // Prévia administrativa, sem lançamento automático ou alteração de viagens históricas.
+function settlementDailyAmount(trip,driver,splitVehicleDay=false) {
+ const recorded=Number(trip.valor);
+ const savedAmount=Number.isFinite(recorded)&&recorded>0?recorded:0;
+ if(trip.modalidade_diaria==='combinada')return savedAmount;
+ const snapshot=Number(trip.diaria_veiculo_snapshot);
+ const fullDaily=Number.isFinite(snapshot)&&snapshot>0?snapshot:Math.max(0,Number(driver.diaria_padrao)||0);
+ // A meia diária lançada já contém o valor final. A troca entre carros divide diárias inteiras.
+ if(trip.modalidade_diaria==='meia')return savedAmount||Math.round(fullDaily*50)/100;
+ const amount=savedAmount||fullDaily;
+ return splitVehicleDay?Math.round(amount*50)/100:amount;
+}
 function driverDailyKmGoal(driver) {
  const goal=Number(driver?.meta_diaria_km);
  return Number.isFinite(goal)&&goal>0?goal:0;
@@ -194,7 +205,7 @@ function weeklySettlementPreview(){
   const mine=trips.filter(v=>v.motorista_id===m.id),rate=Number(m.excedente_valor_km);
   if(!mine.length)return null;
   const missing=mine.filter(v=>v.modalidade_diaria==='combinada'&&!(Number(v.valor)>0));
-  const dailyCost=entries=>entries.reduce((acc,v)=>acc+(v.modalidade_diaria==='combinada'?Math.max(0,Number(v.valor)||0):Math.max(0,Number(m.diaria_padrao)||0)*(v.modalidade_diaria==='meia'?0.5:1)),0);
+  const dailyCost=entries=>entries.reduce((acc,v)=>acc+settlementDailyAmount(v,m),0);
   const base=dailyCost(mine);
   const km=mine.reduce((acc,v)=>acc+tripKm(v),0);
   const allowance=weeklyKmAllowance(m,mine,v=>v.data_fim||v.data,base,rate),excess=Math.max(0,km-allowance);
