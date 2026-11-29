@@ -673,3 +673,5 @@ body.light .dash-goal-met{color:#167044}body.light .dash-goal-below{color:#79560
 .dashboard-columns.metric-bars{gap:52px}
 .perf-content.dash-week-layout{grid-template-columns:minmax(0,1fr)}
 .dash-week-layout .perf-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}
+
+.finance-tabs > .finance-add-pending{flex:0 0 auto;white-space:nowrap;align-self:center}
