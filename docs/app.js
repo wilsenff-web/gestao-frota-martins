@@ -203,6 +203,9 @@ function dashboardWeeklyDrivers(drivers,trips){
  return `<div class="dash-driver-grid"><p class="muted km-legend"><span><i class="metric-key" style="background:var(--gold)"></i> Recebido</span><span><i class="metric-key" style="background:#e6534e"></i> A receber</span></p>
   ${results.map(driver=>{
    const percent=driver.target>0?driver.revenue/driver.target*100:null;
+   const yieldPerKm=driver.km>0?driver.revenue/driver.km:null;
+   const goalStatus=percent===null?'':percent>=100?'Meta atingida':'Abaixo da meta';
+   const goalClass=percent===null?'muted':percent>=100?'dash-goal-met':'dash-goal-below';
    return `<article class="dash-driver"><div>
     <strong>${esc(driver.name)}</strong>
     <dl class="dash-vehicle-metrics">${[
@@ -217,10 +220,13 @@ function dashboardWeeklyDrivers(drivers,trips){
     <small>Meta semanal de faturamento</small>
     ${percent===null?`<span>${rate===null?'Sem meta por KM configurada':'Sem KM para comparar'}</span>`:`
      <strong>${money(driver.revenue)} / ${money(driver.target)}</strong>
-     <span class="${percent>=100?'dash-goal-met':'dash-goal-below'}">${kmNumber(percent)}% · ${percent>=100?'Meta atingida':'Abaixo da meta'}</span>`}
+     <span class="${goalClass}">${kmNumber(percent)}% da meta semanal</span>`}
+    <small>Rendimento por KM</small>
+    <span>${yieldPerKm===null?'Sem KM para calcular':money(yieldPerKm)+'/km'}${rate===null?'':' vs. meta '+money(rate)+'/km'}</span>
+    ${goalStatus?`<strong class="${goalClass}">${goalStatus}</strong>`:''}
    </div></article>`;
   }).join('')}
-  <small class="muted">Meta da semana: KM das viagens de trabalho × meta de faturamento por KM da frota.</small>
+  <small class="muted">A meta avalia o faturamento gerado por quilômetro em viagens de trabalho. Rendimento = faturado ÷ KM rodados.</small>
  </div>`;
 }
 function dashboard(report=false){const trips=dashboardTrips(),rev=db.receitas.filter(v=>v.data?.startsWith(year)&&(!filterMonth||v.data.slice(5,7)===filterMonth)),exp=db.despesas.filter(v=>v.data?.startsWith(year)&&(!filterMonth||v.data.slice(5,7)===filterMonth)),pay=db.pagamentos.filter(v=>v.data?.startsWith(year)&&(!filterMonth||v.data.slice(5,7)===filterMonth));const km=trips.reduce((s,v)=>s+(+v.km_final||0)-(+v.km_inicial||0),0),f=sum(trips)+sum(rev),r=sum(pay)+sum(rev),d=sum(exp);let out=head(report?'Relatórios':'Dashboard')+`<div class="filters"><select class="control" data-filter="month"><option value="">Todos os meses</option>${Array.from({length:12},(_,i)=>`<option value="${String(i+1).padStart(2,'0')}" ${filterMonth===String(i+1).padStart(2,'0')?'selected':''}>${new Date(2026,i,1).toLocaleDateString('pt-BR',{month:'long'})}</option>`).join('')}</select><select class="control" data-filter="year">${[2025,2026,2027,2028].map(y=>`<option ${year==y?'selected':''}>${y}</option>`).join('')}</select></div>`+(report?'':maintenanceAlerts()+performanceDashboard())+cards([['Faturamento',money(f)],['Recebimentos',money(r)],['Despesas',money(d)],['Saldo do período',money(r-d)],['KM total do carro',km+' km'],['KM com receita',trips.reduce((a,v)=>a+revenueKm(v),0)+' km'],['Faturamento por KM',money(trips.reduce((a,v)=>a+revenueKm(v),0)?sum(trips)/trips.reduce((a,v)=>a+revenueKm(v),0):0)]]);const monthly=Array.from({length:12},(_,i)=>{let m=year+'-'+String(i+1).padStart(2,'0');return [sum([...db.viagens.filter(v=>v.status==='Concluída'),...db.receitas].filter(x=>x.data?.startsWith(m))),sum(db.despesas.filter(x=>x.data?.startsWith(m)))]}),max=Math.max(1,...monthly.flat());out+=`<div class="panel"><strong>Faturamento x despesas · ${year} · Ano completo</strong><p class="muted">🟨 Receitas &nbsp; 🟥 Despesas</p><div class="monthly-scroll"><div class="chart">${monthly.map((x,i)=>`<div class="month"><div class="bar" title="${money(x[0])}" style="height:${x[0]/max*100}%"></div><div class="bar red" title="${money(x[1])}" style="height:${x[1]/max*100}%"></div><span>${['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][i]}</span></div>`).join('')}</div></div></div>`;out+=(report?fleetCategoryDashboard(trips,exp)+vehicleResults(trips)+fleetTargetChart(trips)+kmUsageChart(trips):dashboardVehicles(trips,exp,rev)+vehiclePaymentsChart(trips))+(report||performancePeriod!=='weekly'?driverVehicleChart(trips):'')+leisureChart(trips);return out+(report?'':maintenanceCostsChart())}
