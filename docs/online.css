@@ -650,3 +650,26 @@ body.driver-mode #application>#app-refresh-control{position:relative!important;l
 .header-search-icon{color:var(--gold);font-size:20px;line-height:1}
 .header-search .control:focus{outline:none;box-shadow:none}
 .header-search:focus-within{outline:1px solid var(--gold)}
+
+.dash-maintenance-ok{padding:10px 14px;margin-bottom:14px}
+.dash-vehicle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:14px}
+.dash-vehicle-card{min-width:0;padding:16px;border:1px solid var(--gold)}
+.dash-vehicle-heading,.dash-vehicle-result,.dash-vehicle-metrics div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.dash-vehicle-result{margin-top:12px;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--gold) 12%,transparent)}
+.dash-vehicle-result strong{font-size:1.2rem}
+.dash-vehicle-metrics{display:grid;gap:6px;margin:12px 0;font-size:.88rem}
+.dash-vehicle-metrics dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.dash-vehicle-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.dash-inactive{margin:12px 0}.dash-inactive summary{cursor:pointer;padding:7px 0;font-size:.88rem}
+.dash-inactive .dash-vehicle-grid{margin-top:10px}
+.dashboard-columns.metric-bars{height:92px;padding:0 8px;min-width:0;margin-top:25px}
+.dashboard-columns .metric-bar span{font-size:11px;white-space:nowrap}
+.dash-driver-grid{display:grid;gap:12px}
+.dash-driver{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.75fr) minmax(0,1fr);gap:14px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+.dash-week-goal{display:grid;gap:5px}.dash-goal-met{color:#68d595}.dash-goal-below{color:var(--gold)}
+body.light .dash-goal-met{color:#167044}body.light .dash-goal-below{color:#795601}
+@media(max-width:660px){.dash-driver{grid-template-columns:minmax(0,1fr) minmax(125px,.8fr)}.dash-week-goal{grid-column:1/-1}}
+@media(max-width:360px){.dash-driver{grid-template-columns:minmax(0,1fr)}}
+.dashboard-columns.metric-bars{gap:52px}
+.perf-content.dash-week-layout{grid-template-columns:minmax(0,1fr)}
+.dash-week-layout .perf-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}
