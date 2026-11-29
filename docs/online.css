@@ -675,3 +675,7 @@ body.light .dash-goal-met{color:#167044}body.light .dash-goal-below{color:#79560
 .dash-week-layout .perf-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}
 
 .finance-tabs > .finance-add-pending{flex:0 0 auto;white-space:nowrap;align-self:center}
+
+/* Reservar espaço para o rótulo e o topo 3D acima da coluna mais alta. */
+.dash-vehicle-card .dashboard-columns{margin-top:40px}
+.dash-vehicle-card .dashboard-columns .metric-bar > span{bottom:calc(100% + 13px);line-height:14px}
