@@ -664,18 +664,22 @@ body.driver-mode #application>#app-refresh-control{position:relative!important;l
 .dash-inactive .dash-vehicle-grid{margin-top:10px}
 .dashboard-columns.metric-bars{height:92px;padding:0 8px;min-width:0;margin-top:25px}
 .dashboard-columns .metric-bar span{font-size:11px;white-space:nowrap}
-.dash-driver-grid{display:grid;gap:12px}
-.dash-driver{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.75fr) minmax(0,1fr);gap:14px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
-.dash-week-goal{display:grid;gap:5px}.dash-goal-met{color:#68d595}.dash-goal-below{color:var(--gold)}
 body.light .dash-goal-met{color:#167044}body.light .dash-goal-below{color:#795601}
-@media(max-width:660px){.dash-driver{grid-template-columns:minmax(0,1fr) minmax(125px,.8fr)}.dash-week-goal{grid-column:1/-1}}
-@media(max-width:360px){.dash-driver{grid-template-columns:minmax(0,1fr)}}
 .dashboard-columns.metric-bars{gap:52px}
-.perf-content.dash-week-layout{grid-template-columns:minmax(0,1fr)}
-.dash-week-layout .perf-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}
 
 .finance-tabs > .finance-add-pending{flex:0 0 auto;white-space:nowrap;align-self:center}
 
 /* Reservar espaço para o rótulo e o topo 3D acima da coluna mais alta. */
 .dash-vehicle-card .dashboard-columns{margin-top:40px}
 .dash-vehicle-card .dashboard-columns .metric-bar > span{bottom:calc(100% + 13px);line-height:14px}
+
+/* Mesmo arranjo para as duas visões de desempenho. */
+.perf-content{gap:10px;align-items:start}
+.perf-kpis{gap:8px}
+.perf-kpi,.perf-graph{padding:10px}
+.perf-kpi small{margin:3px 0}
+.perf-kpi strong{white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+.perf-driver-heading,.perf-driver-values{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.perf-driver-heading strong{float:none;white-space:nowrap}
+.perf-driver-line + .perf-driver-line{border-top:1px solid var(--line);padding-top:8px}
+.dash-goal-met{color:#68d595}.dash-goal-below{color:var(--gold)}
