@@ -625,13 +625,13 @@ function pendingTypeManager(){
 async function pendingTypeAction(a,i){
  if(myProfile?.role!=='admin')return;
  if(a==='pending-types:open')return pendingTypeManager();
- if(a==='pending-types:close'){document.getElementById('pending-type-manager')?.remove();return;}
+ if(a==='pending-types:add'||a==='pending-types:rename'){const panel=document.getElementById('pending-type-manager');if(!panel)return;panel.querySelector('#pending-type-editor')?.remove();const editor=document.createElement('div');editor.id='pending-type-editor';editor.innerHTML='<label for="pending-type-name">Nome do tipo</label><input class="control" id="pending-type-name" maxlength="80" value="'+esc(a==='pending-types:rename'?pendingTypes()[Number(i)]?.nome:'')+'">'+btn('Salvar tipo',a==='pending-types:add'?'pending-types:save-add':'pending-types:save-rename',i)+' '+btn('Cancelar','pending-types:open');panel.append(editor);editor.querySelector('input').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();editor.querySelector('button').click();}});editor.querySelector('input').focus();return;}if(a==='pending-types:close'){document.getElementById('pending-type-manager')?.remove();return;}
  const types=pendingTypes().map(t=>({...t})),index=Number(i),old=types[index];
  if(a==='pending-types:toggle'&&old){old.ativo=old.ativo===false;}
- else if(a==='pending-types:add'||(a==='pending-types:rename'&&old)){
- const raw=prompt('Nome do tipo de pendência:',a==='pending-types:rename'?old.nome:'');if(raw===null)return;const nome=raw.trim();if(!nome||nome.length>80)return notify('Informe um nome de até 80 caracteres.',true);
- if(types.some((t,j)=> (a==='pending-types:add'||j!==index)&&t.nome.toLocaleLowerCase('pt-BR')===nome.toLocaleLowerCase('pt-BR')))return notify('Esse tipo já existe.',true);
- if(a==='pending-types:add')types.push({nome,ativo:true});else old.nome=nome;
+ else if(a==='pending-types:save-add'||(a==='pending-types:save-rename'&&old)){
+ const editor=document.querySelector('#pending-type-name');if(!editor)return;const nome=editor.value.trim();if(!nome||nome.length>80)return notify('Informe um nome de até 80 caracteres.',true);
+ if(types.some((t,j)=> (a==='pending-types:save-add'||j!==index)&&t.nome.toLocaleLowerCase('pt-BR')===nome.toLocaleLowerCase('pt-BR')))return notify('Esse tipo já existe.',true);
+ if(a==='pending-types:save-add')types.push({nome,ativo:true});else old.nome=nome;
  }else return;
  const field=document.querySelector('#modal select[name="tipo"]'),selected=field?.value;
  db.config={...db.config,tipos_pendencia:types};
