@@ -108,7 +108,11 @@
   const documents = [];
   for (const p of newestRecords(db.pagamentos.filter(p => p.viagem_id === trip.id))) {
    if (p.recibo) documents.push(['digital', p.id, 'Recibo · ' + date(p.recibo.data) + ' · ' + money(p.recibo.valor)]);
-   if (p.arquivo) documents.push(['pagamentos', p.id, 'Comprovante · ' + date(p.data) + ' · ' + money(p.valor)]);
+   const label = 'Comprovante · ' + date(p.data) + ' · ' + money(p.valor);
+   if (p.arquivo_path || p.arquivo) documents.push(['pagamentos', p.id, label]);
+   for (const [index, file] of (p.comprovantes || []).entries()) {
+    documents.push(['pagamento-anexo-' + index, p.id, label + ' · ' + file.nome]);
+   }
   }
   if (trip.arquivo) documents.push(['viagens', trip.id, 'Comprovante da viagem']);
   return documents;
@@ -138,7 +142,7 @@
   const trip = get('viagens', recordId);
   const documents = receiptDocuments(trip);
   const hasDigital = documents.some(([kind]) => kind === 'digital');
-  const hasPaymentFile = documents.some(([kind]) => kind === 'pagamentos');
+  const hasPaymentFile = documents.some(([kind]) => kind === 'pagamentos' || kind.startsWith('pagamento-anexo-'));
   const proof = dialog.querySelector('.detail-proof');
   const actions = proof?.querySelector('.detail-proof-actions');
   const missing = proof?.querySelector('[data-trip-proof-missing]');
@@ -199,6 +203,11 @@
  function setupPayment(form, table, recordId) {
   if (table === 'baixas' && !form.elements.forma) form.querySelector('.grid').insertAdjacentHTML('beforeend', select('Forma de pagamento', 'forma', paymentMethods, 'Pix'));
   form.dataset.receiptPayment = table;
+  if (table === 'pagamentos') {
+   form.querySelector('.grid').insertAdjacentHTML('beforeend',
+    '<div class="field"><label for="payment-payer">Pagador</label><input id="payment-payer" name="pagador" class="control" maxlength="120" value="'
+    + esc(get(table, recordId).pagador || '') + '"></div>');
+  }
   const existing = get(table, recordId);
   paymentForms.set(form, { id: recordId || crypto.randomUUID(), recordId, parentId: current.recordId });
   form.querySelector('.grid').insertAdjacentHTML('beforeend',
@@ -219,6 +228,12 @@
   const bank = form.querySelector('#payment-bank');
   const inputs = [...form.querySelectorAll('.frota-ocr input[type=file]')];
   const state = paymentForms.get(form);
+  if (table === 'pagamentos') {
+   const saved = (existing.comprovantes || []).map((file, index) =>
+    receiptButton('pagamento-anexo-' + index, existing.id, file.nome));
+   mode.closest('fieldset').insertAdjacentHTML('beforeend', '<small>Até cinco comprovantes vinculados aos pagamentos desta viagem. Para anexar vários de uma vez, escolha Anexar original.</small>'
+    + '<div class="frota-receipt-list">' + saved.join('') + '</div>');
+  }
   const scan = form.querySelector('[data-scan-proof]');
   const feedback = form.querySelector('[data-scan-feedback]');
   const review = form.querySelector('[data-scan-review]');
@@ -234,11 +249,19 @@
   mode.addEventListener('change', () => {
    form.querySelector('[data-payment-files]').hidden = !mode.value;
    scan.hidden = !['digital', 'both'].includes(mode.value);
+   const multiple = table === 'pagamentos' && mode.value === 'original';
+   if (!multiple && inputs[0].files.length > 1) {
+    inputs[0].value = '';
+    state.files = [];
+    state.file = null;
+   }
+   inputs[0].multiple = multiple;
    resetScan();
   });
   for (const input of inputs) input.addEventListener('change', () => {
    for (const other of inputs) if (other !== input) other.value = '';
-   state.file = input.files[0];
+   state.files = [...input.files];
+   state.file = state.files[0];
    resetScan();
   });
   scan.addEventListener('click', async () => {
@@ -421,9 +444,32 @@
    const reviewedText = includeReview && digital ? form.querySelector('#payment-review-text').value.trim() : '';
    if (includeReview && old.recibo) throw Error('Este recibo já foi emitido. O texto editado pode ser incluído em um novo recibo.');
    if (digital && (!file || state.scanned !== file)) throw Error('Escaneie o comprovante e confira os dados antes de confirmar.');
-   if (preserve && old.recibo && old.arquivo) throw Error('O comprovante original deste recibo já está salvo e será preservado.');
+   if (table === 'baixas' && preserve && old.recibo && old.arquivo) throw Error('O comprovante original deste recibo já está salvo e será preservado.');
    const proof = {};
-   if (mode) {
+   if (table === 'pagamentos' && preserve) {
+    const selected = state.files || [];
+    const total = db.pagamentos.filter(p => p.viagem_id === parent).reduce((count, p) =>
+     count + Number(Boolean(p.arquivo_path || p.arquivo)) + (p.comprovantes || []).length, 0);
+    if (!selected.length) throw Error('Escolha pelo menos um comprovante.');
+    if (total + selected.length > 5) throw Error('A viagem pode ter até cinco comprovantes vinculados aos pagamentos.');
+    state.uploads ||= new Map();
+    const prepared = await Promise.all(selected.map(async item => {
+     const type = await proofFileType(item, 2 * 1024 * 1024);
+     const digest = await crypto.subtle.digest('SHA-256', await item.arrayBuffer());
+     return { item, type, hash: Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('') };
+    }));
+    if (new Set(prepared.map(item => item.hash)).size !== prepared.length) throw Error('Selecione arquivos diferentes.');
+    const added = [];
+    for (const { item, type, hash } of prepared) {
+     if (!state.uploads.has(hash)) {
+      const uploaded = {};
+      await uploadFile(await blobUrl(new Blob([item], { type })), uploaded, 'arquivo');
+      state.uploads.set(hash, uploaded.arquivo_path);
+     }
+     added.push({ path: state.uploads.get(hash), nome: item.name.slice(0, 255), sha256: hash });
+    }
+    proof.comprovantes = [...(old.comprovantes || []), ...added];
+   } else if (mode) {
     const type = await proofFileType(file, preserve ? 2 * 1024 * 1024 : 20 * 1024 * 1024);
     const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
     proof.comprovante_sha256 = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
@@ -439,6 +485,7 @@
     }
    }
    const data = { ...cleanRecord(old), ...auditStamp(old), ...proof, id: state.id, [parentField]: parent,
+    ...(table === 'pagamentos' ? { pagador: form.elements.pagador.value.trim() } : {}),
     valor: value, data: day, forma: form.elements.forma.value, referencia_pagamento: reference, banco_pagamento: bank, ...(reviewedText ? { texto_recibo: reviewedText } : {}), recibo_digital: digital || cash };
    state.expected = editing ? recordVersions.get(table + ':' + state.id) : 0;
    const changes = [{ kind: table, id: state.id, op: 'upsert', version: state.expected, data }];
@@ -598,24 +645,28 @@
 
  async function openReceipt(kind, recordId) {
   const digital = kind === 'digital' || kind === 'baixa-digital';
-  const table = kind === 'digital' ? 'pagamentos' : kind === 'baixa-digital' ? 'baixas' : kind;
+  const attachment = /^pagamento-anexo-(\d+)$/.exec(kind);
+  const table = kind === 'digital' || attachment ? 'pagamentos' : kind === 'baixa-digital' ? 'baixas' : kind;
   const row = get(table, recordId);
   if (digital) {
    if (!row.recibo) throw Error('Recibo indisponível.');
    const name = row.recibo.numero + '.pdf';
    return displayReceipt('Recibo ' + row.recibo.numero, new File([receiptPdf(row.recibo)], name, { type: 'application/pdf' }));
   }
-  if (!row.arquivo) throw Error('Comprovante indisponível.');
+  const entry = attachment ? row.comprovantes?.[Number(attachment[1])] : null;
+  if (attachment && !entry) throw Error('Comprovante indisponível.');
+  const path = entry?.path || row.arquivo_path;
+  if (!path && !row.arquivo) throw Error('Comprovante indisponível.');
   let blob;
-  if (row.arquivo_path) {
-   const { data, error } = await api.storage.from('frota-documentos').download(row.arquivo_path);
+  if (path) {
+   const { data, error } = await api.storage.from('frota-documentos').download(path);
    if (error) throw error;
    blob = data;
   } else blob = await (await fetch(row.arquivo)).blob();
   const type = await proofFileType(blob, 2 * 1024 * 1024).catch(() => blob.type);
   const fallback = type === 'application/pdf' ? 'comprovante.pdf' : 'comprovante';
   if (type !== 'application/pdf' && !['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp'].includes(type)) throw Error('Formato do comprovante indisponível.');
-  const file = new File([blob], row.arquivo_nome || fallback, { type });
+  const file = new File([blob], entry?.nome || row.arquivo_nome || fallback, { type });
   return displayReceipt(file.name, file);
  }
 })();
