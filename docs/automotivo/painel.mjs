@@ -32,6 +32,21 @@ export function montar({ host, api, frota, esc, empresa }) {
     if (error) throw Object.assign(new Error(error.message),{code:error.code});
     return data;
   };
+  const contextoManutencao = veiculo => consulta(api.rpc('auto_contexto_manutencao',{p_veiculo:veiculo}));
+  async function mostrarKm(form) {
+    const campo = form.elements.veiculo;
+    const selecao = campo.value;
+    const aviso = form.querySelector('[data-km-frota]');
+    if (!selecao.startsWith('f:')) { aviso.textContent = ''; return; }
+    aviso.textContent = 'Consultando o KM da frota…';
+    try {
+      const {km} = await contextoManutencao(selecao.slice(2));
+      if (campo.value === selecao) aviso.textContent = km == null ? 'Veículo sem KM registrado.' :
+        'KM atual da frota: ' + Number(km).toLocaleString('pt-BR') + ' km.';
+    } catch {
+      if (campo.value === selecao) aviso.textContent = 'Não foi possível consultar o KM da frota.';
+    }
+  }
   async function carregar() {
     const tabelas = { clientes:'clientes', veiculos:'veiculos', servicos:'servicos', precos:'precos',
       config:'config', orcamentos:'orcamentos', ordens:'ordens', manutencoes:'manutencoes' };
@@ -73,6 +88,7 @@ export function montar({ host, api, frota, esc, empresa }) {
       ${input('Validade em dias','validade_dias',d.validade_dias ?? state.config.validade_dias,'type="number" min="1" max="365" required')}
       ${select('Complexidade','complexidade',[['padrao','Padrão'],['intermediaria','Intermediária'],['alta','Alta']].map(([v,t]) => opcao(v,t,d.complexidade ?? 'padrao')).join(''))}
       </div>
+      <div data-km-frota role="status"></div>
       <div class="auto-actions">${botao('Cadastrar cliente','atalho','2')}${botao('Cadastrar veículo de cliente','atalho','3')}</div>
       ${input('Buscar serviços','busca',state.busca,'type="search" autocomplete="off"')}
       <div data-adicao role="status"></div>
@@ -241,7 +257,7 @@ export function montar({ host, api, frota, esc, empresa }) {
     host.innerHTML = `<h1>Orçamentos Automotivos</h1><nav class="auto-actions" aria-label="Orçamentos Automotivos">${telas.map((t,i) =>
       `<button type="button" class="mini" data-auto="tela" data-id="${i}" aria-pressed="${i===state.tela}">${t}</button>`).join('')}</nav>
       <section><h2>${telas[state.tela]}</h2><div data-aviso role="status"${state.tela === 7 && aviso === 'Configurações salvas.' ? ' class="auto-aviso-sucesso"' : ''}>${esc(aviso)}</div>${render[state.tela]()}</section>`;
-    if (state.tela === 0) { atualizarItens(); pesquisa(state.busca); }
+    if (state.tela === 0) { atualizarItens(); pesquisa(state.busca); void mostrarKm(host.querySelector('[data-form=orcamento]')); }
   }
   async function enviar(form) {
     const values = Object.fromEntries(new FormData(form));
@@ -256,7 +272,8 @@ export function montar({ host, api, frota, esc, empresa }) {
       const desconto = centavos(values.desconto);
       totais(itens,values.desconto_tipo,desconto);
       const {nome,telefone,cidade,uf,endereco,documento} = cliente;
-      const {modelo,placa,ano,cor,km,chassi} = carro;
+      const {modelo,placa,ano,cor,chassi} = carro;
+      const km = origem === 'f' ? (await contextoManutencao(id)).km : carro.km;
       const row = { cliente_id:cliente.id, veiculo_cliente_id:origem==='c'?id:null, veiculo_frota_id:origem==='f'?id:null,
         cliente_snapshot:{nome,telefone,cidade,uf,endereco,documento},
         veiculo_snapshot:{modelo,placa,ano,cor,km,chassi},
@@ -455,13 +472,18 @@ export function montar({ host, api, frota, esc, empresa }) {
     };
     el.showModal();
   }
-  function confirmarManutencao(row) {
+  async function confirmarManutencao(row) {
+    const {km,planos} = await contextoManutencao(row.snapshot.veiculo_frota_id);
+    const opcoes = opcao('','Serviço avulso', '') + planos.map(p=>opcao(p.id,p.servico,'')).join('');
+    const vinculos = planos.length ? row.snapshot.itens.map((item,i) => item.tipo === 'mao_de_obra' ?
+      select(esc(item.descricao),'plano_' + i,opcoes) : '').join('') : '';
     const hoje = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date(row.conclusao_em));
     const el = document.createElement('dialog');
     el.innerHTML = `<form class="auto-form"><h2>Registrar na manutenção da frota</h2>
       <p>Confirme a data e a quilometragem do serviço realizado. Será registrada uma despesa de ${moeda(row.snapshot.total_centavos)}.</p>
       ${input('Data do serviço','data',hoje,'type="date" required')}
-      ${input('Quilometragem','km',row.snapshot.veiculo_snapshot.km,'type="number" min="0" step="1" required')}
+      ${input('KM na data do serviço','km',km ?? '','type="number" min="0" step="1" required')}
+      ${vinculos ? `<fieldset><legend>Planos periódicos</legend><p>Vincule somente os serviços que foram realizados e devem renovar um plano.</p>${vinculos}</fieldset>` : ''}
       <div class="auto-actions"><button class="btn">Confirmar registro</button><button class="mini" type="button" data-fechar>Cancelar</button></div>
       <p role="status"></p></form>`;
     host.append(el);
@@ -474,7 +496,11 @@ export function montar({ host, api, frota, esc, empresa }) {
       b.disabled = true;
       const form = new FormData(event.currentTarget);
       try {
-        await consulta(api.rpc('auto_registrar_manutencao',{p_ordem:row.id,p_km:Number(form.get('km')),p_data:form.get('data')}));
+        const planosSelecionados = Object.fromEntries([...form].filter(([k,v])=>k.startsWith('plano_') && v)
+          .map(([k,v])=>[k.slice(6),v]));
+        await consulta(api.rpc('auto_registrar_manutencao_com_planos',{
+          p_ordem:row.id,p_km:Number(form.get('km')),p_data:form.get('data'),p_vinculos:planosSelecionados
+        }));
         el.close();
         await carregar(); desenhar('Serviço registrado na manutenção.');
       } catch (e) {
@@ -549,7 +575,7 @@ export function montar({ host, api, frota, esc, empresa }) {
     }
     const ordem = state.tela === 1;
     const row = byId(ordem ? state.ordens : state.orcamentos, id.split(':')[0]);
-    if (a === 'manutencao') { confirmarManutencao(row); return; }
+    if (a === 'manutencao') { await confirmarManutencao(row); return; }
     if (a === 'ver') {
       documento(ordem ? {...row.snapshot,numero:row.numero} : row, ordem, ordem ? row.snapshot.numero : null);
       return;
@@ -613,6 +639,7 @@ export function montar({ host, api, frota, esc, empresa }) {
     if (e.target.closest('[data-form=orcamento]')) atualizarTotal();
   });
   host.addEventListener('change', e => {
+    if(e.target.name === 'veiculo' && e.target.closest('[data-form=orcamento]')) void mostrarKm(e.target.form);
     if (e.target.name === 'complexidade' && e.target.closest('[data-form=orcamento]')) pesquisa(state.busca);
     if (e.target.name === 'cliente_id' && e.target.closest('[data-form=orcamento]')) {
       guardarRascunho(); state.doc.veiculo_cliente_id = null; desenhar();
