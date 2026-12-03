@@ -84,8 +84,8 @@ assert.equal(Number((await first('select total_centavos from auto_orcamentos whe
 const doc = {...cotacao,numero:1,emissao:'2026-12-03'};
 const msg = mensagem(doc);
 assert.equal(new URL(whatsapp(msg,c.telefone)).searchParams.get('text'),msg);
-assert.match(msg,/📋 \*ORÇAMENTO Nº 0001\*/);
-assert.match(msg,/🛠️ \*SERVIÇOS\*/);
+assert.match(msg,/☑️ \*ORÇAMENTO Nº 0001\*/);
+assert.match(msg,/⚒️ \*SERVIÇOS\*/);
 assert.equal(new URL(whatsapp(msg,c.telefone)).pathname,'/5522999991234');
 for (const ordem of [false,true]) {
   const dados = await gerarPdf(doc,{empresa:'Gestão de Frota Martins'},ordem,pdfLib);
