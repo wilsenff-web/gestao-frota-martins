@@ -28,7 +28,7 @@ await db.exec(`
     using (martins_private.is_admin()) with check (martins_private.is_admin());
   insert into public.frota_records (kind,id,data,version) values ('veiculos','frota-teste','{"km":1000}',1);
 `);
-for (const id of ['20261203133000_automotive_estimates','20261203134000_automotive_catalog','20261203135000_automotive_price_references']) {
+for (const id of ['20261203133000_automotive_estimates','20261203134000_automotive_catalog','20261203135000_automotive_price_references','20261203140000_automotive_additional_prices']) {
   await db.exec(await readFile(new URL('../../supabase/migrations/' + id + '.sql',import.meta.url),'utf8'));
 }
 const first = async (sql,args) => (await db.query(sql,args)).rows[0];
@@ -40,7 +40,7 @@ await db.exec('set role anon');
 await assert.rejects(db.exec('select * from auto_servicos'),/permission denied/);
 await db.exec(`set role authenticated; set request.test_uid='${uid}'`);
 assert.equal((await first('select count(*)::int n from auto_servicos')).n,510);
-assert.equal((await first('select count(*)::int n from auto_precos')).n,57);
+assert.equal((await first('select count(*)::int n from auto_precos')).n,82);
 const c = await first("insert into auto_clientes(nome,telefone) values ('Cliente teste','(22) 99999-1234') returning *");
 const v = await first("insert into auto_veiculos(cliente_id,modelo,placa,km) values ($1,'Veículo de terceiro','AAA1A11',345) returning *",[c.id]);
 const itens = [{tipo:'mao_de_obra',descricao:'Regulagem de porta',quantidade:1,unitario_centavos:5000},
@@ -78,8 +78,8 @@ const servico = await first("select * from auto_servicos where nome='Substituir 
 const ref = {servico_id:servico.id,natureza:'ajuste_administrativo',fonte:'Teste isolado',regiao:'Local de teste',
   data_referencia:'2026-12-03',preco_centavos:6500};
 await first("select auto_salvar_preco($1::jsonb,'padrao')",[JSON.stringify(ref)]);
-assert.equal((await first("select auto_reajustar_precos('percentual','Óleos e filtros',10) n")).n,4);
-assert.equal((await first("select auto_reajustar_precos('originais') n")).n,57);
+assert.equal((await first("select auto_reajustar_precos('percentual','Óleos e filtros',10) n")).n,5);
+assert.equal((await first("select auto_reajustar_precos('originais') n")).n,82);
 assert.equal(Number((await first('select total_centavos from auto_orcamentos where id=$1',[cotacao.id])).total_centavos),5400);
 const doc = {...cotacao,numero:1,emissao:'2026-12-03'};
 const msg = mensagem(doc);
