@@ -165,9 +165,12 @@ export function montar({ host, api, frota, esc, empresa }) {
       }
       return pontuacao;
     };
-    const disponiveis = servicos().filter(x => x.ativo).map(x => ({item:x,pontos:pontuar(normalizar(x.nome))}))
-      .filter(({item,pontos}) => !termos.length || pontos > 0)
-      .sort((a,b) => b.pontos-a.pontos || a.item.nome.localeCompare(b.item.nome,'pt-BR'));
+    const disponiveis = servicos().filter(x => x.ativo).map(item => {
+      const nome = normalizar(item.nome);
+      return {item, prefixo: busca && nome.startsWith(busca) ? 1 : 0, pontos:pontuar(nome)};
+    })
+      .filter(({prefixo,pontos}) => !termos.length || prefixo || pontos > 0)
+      .sort((a,b) => b.prefixo-a.prefixo || b.pontos-a.pontos || a.item.nome.localeCompare(b.item.nome,'pt-BR'));
     const complexidade = host.querySelector('[name=complexidade]').value;
     destino.innerHTML = disponiveis.map(({item:x}) => {
       const atual = preco(x.id,complexidade)?.atual;
