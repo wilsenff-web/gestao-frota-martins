@@ -120,12 +120,24 @@ export function montar({ host, api, frota, esc, empresa }) {
     const normalizar = texto => texto.toLocaleLowerCase('pt-BR').normalize('NFD')
       .replace(/\p{Diacritic}/gu,'').replace(/[^a-z0-9]+/g,' ').trim();
     const busca = normalizar(valor);
-    const termos = busca.split(' ').filter(t => t && !['e','de','do','da','o','a'].includes(t));
-    const disponiveis = servicos().filter(x => x.ativo && (termos.length
-      ? termos.every(t => normalizar(x.nome).includes(t)) : x.favorito));
-    const ordem = x => normalizar(x.nome).startsWith(busca) ? 0 : 1;
-    disponiveis.sort((a,b) => ordem(a) - ordem(b));
-    destino.innerHTML = disponiveis.slice(0,15).map(x => {
+    const palavras = busca.split(' ').filter(t => t && !['e','de','do','da','o','a','dos','das','para'].includes(t));
+    const operacoes = new Set(['troca','trocar','substituir','substituicao']);
+    const especificas = palavras.filter(t => !operacoes.has(t));
+    const termos = [...new Set(especificas.length ? especificas : palavras)];
+    const pontuar = nome => {
+      const tokens = nome.split(' ');
+      let pontuacao = 0;
+      for (const termo of termos) {
+        if (tokens.includes(termo)) pontuacao += 3;
+        else if (tokens.some(t => t.startsWith(termo))) pontuacao += 2;
+        else if (nome.includes(termo)) pontuacao++;
+      }
+      return pontuacao;
+    };
+    const disponiveis = servicos().filter(x => x.ativo).map(x => ({item:x,pontos:pontuar(normalizar(x.nome))}))
+      .filter(({item,pontos}) => termos.length ? pontos > 0 : item.favorito)
+      .sort((a,b) => b.pontos-a.pontos || a.item.nome.localeCompare(b.item.nome,'pt-BR'));
+    destino.innerHTML = disponiveis.slice(0,15).map(({item:x}) => {
       const atual = preco(x.id,host.querySelector('[name=complexidade]').value)?.atual;
       return `<div class="auto-linha"><span>${esc(x.nome)} · ${atual ? moeda(atual.preco_centavos) : 'Sob consulta'}</span>${botao('Adicionar','servico',x.id)}</div>`;
     }).join('') || (termos.length ? '<p>Nenhum serviço encontrado.</p>' : '');
