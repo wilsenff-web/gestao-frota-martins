@@ -29,7 +29,7 @@ export function montar({ host, api, frota, esc, empresa }) {
   const preco = (id, nivel = 'padrao') => state.precos.find(x => x.servico_id === id && x.complexidade === nivel);
   const consulta = async query => {
     const {data,error} = await query;
-    if (error) throw new Error(error.message);
+    if (error) throw Object.assign(new Error(error.message),{code:error.code});
     return data;
   };
   async function carregar() {
@@ -195,14 +195,15 @@ export function montar({ host, api, frota, esc, empresa }) {
     const rows = ordem ? state.ordens : state.orcamentos;
     return rows.map(d => {
       const doc = ordem ? d.snapshot : d;
+      const vinculada = !ordem && state.ordens.some(x => x.orcamento_id === d.id);
       const proximos = ordem ? {aprovado:['em_execucao','cancelado'],em_execucao:['concluido','cancelado']} :
         {rascunho:['aguardando_aprovacao','aprovado','cancelado'],aguardando_aprovacao:['aprovado','cancelado'],aprovado:['cancelado']};
-      return `<article class="auto-documento"><header><strong>Nº ${numero(d.numero)} · ${esc(doc.cliente_snapshot.nome)}</strong>
+      return `<article class="auto-documento" data-documento-id="${esc(d.id)}"><header><strong>Nº ${numero(d.numero)} · ${esc(doc.cliente_snapshot.nome)}</strong>
         <span>${rotulos[d.status]} · ${moeda(doc.total_centavos)}</span></header><div class="auto-actions">
         ${botao('Ver documento','ver',d.id)}
         ${ordem && d.status === 'concluido' && doc.veiculo_frota_id ?
           (state.manutencoes.some(x=>x.ordem_id===d.id) ? '<span>Registrada na manutenção</span>' : botao('Registrar na manutenção da frota','manutencao',d.id)) : ''}
-        ${ordem ? '' : botao('Duplicar','duplicar',d.id) + (d.status === 'aprovado' ? botao('Gerar ordem de serviço','converter',d.id) :
+        ${ordem ? '' : botao('Duplicar','duplicar',d.id) + (d.status === 'aprovado' ? botao(vinculada ? 'Ver ordem de serviço' : 'Gerar ordem de serviço','converter',d.id) :
            d.status !== 'cancelado' ? botao('Editar','editar',d.id) : '')}
         ${(proximos[d.status] || []).map(s=>botao(rotulos[s],'status',d.id + ':' + s)).join('')}
         </div></article>`;
@@ -534,13 +535,37 @@ export function montar({ host, api, frota, esc, empresa }) {
       state.itens = row.itens.map(({unitario_centavos,...x})=>({...x,valor:unitario_centavos/100}));
       state.tela = 0; desenhar(); return;
     }
-    if (a === 'converter') await consulta(api.from('auto_ordens').insert({orcamento_id:id}).select('id').single());
+    if (a === 'converter') {
+      const localizarOrdem = async () => {
+        const rows = await consulta(api.from('auto_ordens').select('*').eq('orcamento_id',id).limit(1));
+        return rows[0];
+      };
+      let vinculada = state.ordens.find(x => x.orcamento_id === id) || await localizarOrdem();
+      let criada = false;
+      if (!vinculada) {
+        try {
+          vinculada = await consulta(api.from('auto_ordens').insert({orcamento_id:id}).select('*').single());
+          criada = true;
+        } catch (e) {
+          if (e.code !== '23505') throw e;
+          vinculada = await localizarOrdem();
+          if (!vinculada) throw e;
+        }
+      }
+      await carregar();
+      if (!state.ordens.some(x => x.id === vinculada.id)) state.ordens.unshift(vinculada);
+      state.tela = 1;
+      desenhar('Ordem de serviço nº ' + numero(vinculada.numero) + (criada ? ' criada.' : ' já vinculada ao orçamento.'));
+      const cartao = Array.from(host.querySelectorAll('[data-documento-id]')).find(el => el.dataset.documentoId === vinculada.id);
+      cartao?.querySelector('button')?.focus();
+      return;
+    }
     if (a === 'status') {
       const status = id.split(':')[1];
       if (status === 'cancelado' && !confirm('Cancelar este documento?')) return;
       await consulta(api.from(ordem?'auto_ordens':'auto_orcamentos').update({status}).eq('id',row.id).select('id').single());
     }
-    await carregar(); desenhar(a === 'converter' ? 'Ordem de serviço criada.' : 'Status atualizado.');
+    await carregar(); desenhar('Status atualizado.');
   }
   const erro = e => {
     const alvo = host.querySelector('[data-aviso]');
