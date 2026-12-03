@@ -20,3 +20,5 @@
 .auto-modulo [data-aviso].auto-aviso-sucesso { border-inline-start-color: #2b9b72; background: #163d30; color: #e2f6ed; font-weight: 700; }
 
 .auto-modulo [data-abrir-whatsapp][hidden] { display: none; }
+
+.auto-modulo [data-resultados]:not(:empty) { max-height: 18rem; overflow-y: auto; padding: 0 .4rem; border: 1px solid var(--auto-borda); border-radius: .7rem; }
