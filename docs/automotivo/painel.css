@@ -22,3 +22,5 @@
 .auto-modulo [data-abrir-whatsapp][hidden] { display: none; }
 
 .auto-modulo [data-resultados]:not(:empty) { max-height: 18rem; overflow-y: auto; padding: 0 .4rem; border: 1px solid var(--auto-borda); border-radius: .7rem; }
+
+.auto-modulo [data-erro-orcamento]:not(:empty) { padding: .55rem; color: #ffe5d7; background: #592e22; border-radius: .5rem; font-weight: 600; }
