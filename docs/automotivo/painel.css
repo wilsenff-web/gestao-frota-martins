@@ -16,3 +16,5 @@
 .auto-modulo pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 
 .auto-modulo [data-adicao]:not(:empty) { padding: .55rem; border-inline-start: 3px solid #FFD54A; }
+
+.auto-modulo [data-aviso].auto-aviso-sucesso { border-inline-start-color: #2b9b72; background: #163d30; color: #e2f6ed; font-weight: 700; }
