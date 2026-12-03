@@ -285,7 +285,7 @@ export function montar({ host, api, frota, esc, empresa }) {
     return 'Cadastro salvo.';
   }
   function documento(doc, ordem) {
-    const texto = mensagem(doc, ordem ? 'ORDEM DE SERVIÇO' : 'ORÇAMENTO');
+    const texto = mensagem(doc, ordem ? 'ORDEM DE SERVIÇO' : 'ORÇAMENTO', state.config);
     const el = document.createElement('dialog');
     el.innerHTML = `<h2>${ordem?'Ordem de serviço':'Orçamento'} nº ${numero(doc.numero)}</h2><pre>${esc(texto)}</pre>
       <div class="auto-actions"><button type="button" class="btn" data-whatsapp>Copiar e abrir WhatsApp</button>
