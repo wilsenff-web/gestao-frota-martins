@@ -288,7 +288,8 @@ export function montar({ host, api, frota, esc, empresa }) {
     const texto = mensagem(doc, ordem ? 'ORDEM DE SERVIÇO' : 'ORÇAMENTO');
     const el = document.createElement('dialog');
     el.innerHTML = `<h2>${ordem?'Ordem de serviço':'Orçamento'} nº ${numero(doc.numero)}</h2><pre>${esc(texto)}</pre>
-      <div class="auto-actions"><a class="btn" href="${esc(whatsapp(texto,doc.cliente_snapshot.telefone || ''))}" target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a>
+      <div class="auto-actions"><button type="button" class="btn" data-whatsapp>Copiar e abrir WhatsApp</button>
+      <a class="mini" data-abrir-whatsapp href="${esc(whatsapp('',doc.cliente_snapshot.telefone || ''))}" target="_blank" rel="noopener noreferrer" hidden>Abrir WhatsApp</a>
       <button type="button" class="mini" data-copiar>Copiar mensagem</button>
       <button type="button" class="mini" data-imprimir>Imprimir</button>
       <button type="button" class="mini" data-pdf>Gerar PDF</button>
@@ -297,13 +298,37 @@ export function montar({ host, api, frota, esc, empresa }) {
     host.append(el);
     el.addEventListener('close',()=>el.remove(),{once:true});
     el.querySelector('[data-fechar]').onclick = () => el.close();
+    const aviso = el.querySelector('[data-msg]');
+    const abrirWhatsapp = el.querySelector('[data-abrir-whatsapp]');
+    async function copiarMensagem() {
+      try {
+        await navigator.clipboard.writeText(texto);
+        return true;
+      } catch {
+        const selecao = window.getSelection();
+        const intervalo = document.createRange();
+        intervalo.selectNodeContents(el.querySelector('pre'));
+        selecao?.removeAllRanges();
+        selecao?.addRange(intervalo);
+        return false;
+      }
+    }
     el.querySelector('[data-copiar]').onclick = async () => {
-      try { await navigator.clipboard.writeText(texto); el.querySelector('[data-msg]').textContent = 'Mensagem copiada.'; }
-      catch { el.querySelector('[data-msg]').textContent = 'Selecione o texto acima para copiar.'; }
+      aviso.textContent = await copiarMensagem() ? 'Mensagem copiada.' : 'Texto selecionado. Pressione Ctrl+C para copiar.';
+    };
+    el.querySelector('[data-whatsapp]').onclick = async () => {
+      if (!await copiarMensagem()) {
+        aviso.textContent = 'Texto selecionado. Pressione Ctrl+C, abra o WhatsApp e cole na conversa.';
+        abrirWhatsapp.hidden = false;
+        return;
+      }
+      aviso.textContent = 'Mensagem copiada com os emojis. Cole na conversa do WhatsApp (Ctrl+V no computador).';
+      abrirWhatsapp.hidden = false;
+      const janela = window.open(abrirWhatsapp.href,'_blank');
+      if (janela) janela.opener = null;
     };
     const gerar = el.querySelector('[data-pdf]');
     const compartilhar = el.querySelector('[data-compartilhar]');
-    const aviso = el.querySelector('[data-msg]');
     let arquivo;
     let preparando;
     let baixado = false;
