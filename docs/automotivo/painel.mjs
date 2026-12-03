@@ -218,8 +218,7 @@ export function montar({ host, api, frota, esc, empresa }) {
         {rascunho:['aguardando_aprovacao','aprovado','cancelado'],aguardando_aprovacao:['aprovado','cancelado'],aprovado:['cancelado']};
       return `<article class="auto-documento" data-documento-id="${esc(d.id)}"><header><strong>Nº ${numero(d.numero)} · ${esc(doc.cliente_snapshot.nome)}</strong>
         <span>${rotulos[d.status]} · ${moeda(doc.total_centavos)}</span></header><div class="auto-actions">
-        ${botao('Ver documento','ver',d.id)}
-        ${ordem ? botao('Orçamento original','ver-origem',d.id) : ''}
+        ${botao(ordem ? 'Ver ordem de serviço' : 'Ver documento','ver',d.id)}
         ${ordem && d.status === 'concluido' && doc.veiculo_frota_id ?
           (state.manutencoes.some(x=>x.ordem_id===d.id) ? '<span>Registrada na manutenção</span>' : botao('Registrar na manutenção da frota','manutencao',d.id)) : ''}
         ${ordem ? '' : botao('Duplicar','duplicar',d.id) + (d.status === 'aprovado' ? botao('Gerar ordem de serviço','converter',d.id) :
@@ -304,10 +303,12 @@ export function montar({ host, api, frota, esc, empresa }) {
     }
     return 'Cadastro salvo.';
   }
-  function documento(doc, ordem) {
+  function documento(doc, ordem, numeroOrigem) {
     const texto = mensagem(doc, ordem ? 'ORDEM DE SERVIÇO' : 'ORÇAMENTO', state.config);
     const el = document.createElement('dialog');
-    el.innerHTML = `<h2>${ordem?'Ordem de serviço':'Orçamento'} nº ${numero(doc.numero)}</h2><pre>${esc(texto)}</pre>
+    el.innerHTML = `<h2>${ordem?'Ordem de serviço':'Orçamento'} nº ${numero(doc.numero)}</h2>
+      ${numeroOrigem == null ? '' : `<p>Orçamento de origem nº ${esc(numero(numeroOrigem))}</p>`}
+      <pre>${esc(texto)}</pre>
       <div class="auto-actions"><button type="button" class="btn" data-whatsapp>Copiar e abrir WhatsApp</button>
       <a class="mini" data-abrir-whatsapp href="${esc(whatsapp('',doc.cliente_snapshot.telefone || ''))}" target="_blank" rel="noopener noreferrer" hidden>Abrir WhatsApp</a>
       <button type="button" class="mini" data-copiar>Copiar mensagem</button>
@@ -549,8 +550,10 @@ export function montar({ host, api, frota, esc, empresa }) {
     const ordem = state.tela === 1;
     const row = byId(ordem ? state.ordens : state.orcamentos, id.split(':')[0]);
     if (a === 'manutencao') { confirmarManutencao(row); return; }
-    if (a === 'ver') { documento(ordem ? {...row.snapshot,numero:row.numero} : row,ordem); return; }
-    if (a === 'ver-origem') { documento(row.snapshot,false); return; }
+    if (a === 'ver') {
+      documento(ordem ? {...row.snapshot,numero:row.numero} : row, ordem, ordem ? row.snapshot.numero : null);
+      return;
+    }
     if (a === 'editar' || a === 'duplicar') {
       state.doc = {...row,id:a==='editar'?row.id:null};
       state.itens = row.itens.map(({unitario_centavos,...x})=>({...x,valor:unitario_centavos/100}));
