@@ -30,6 +30,12 @@ export function numero(valor) {
   return String(valor).padStart(4, '0');
 }
 
+export function chavePix(emitente) {
+  const contato = String(emitente.contato ?? '').trim();
+  return String(emitente.pix ?? '').trim() ||
+    (contato.match(/^(?:chave\s+)?pix(?:\s+(?:e|\/)\s*telefone)?(?:\s*[:–-]\s*|\s+)(.+)$/i)?.[1] || '');
+}
+
 export function mensagem(doc, titulo = 'ORÇAMENTO', emitente = {}) {
   const cliente = doc.cliente_snapshot;
   const veiculo = doc.veiculo_snapshot;
@@ -45,7 +51,10 @@ export function mensagem(doc, titulo = 'ORÇAMENTO', emitente = {}) {
   blocos.push([separador, ...(doc.desconto_centavos ? ['Desconto: ' + moeda(doc.desconto_centavos)] : []),
     '💰 *TOTAL GERAL: ' + moeda(doc.total_centavos) + '*']);
   blocos.push(['📅 Data: ' + doc.emissao.split('-').reverse().join('/'), '📌 Validade: ' + doc.validade_dias + (doc.validade_dias === 1 ? ' dia' : ' dias'), ...(doc.observacoes ? [doc.observacoes] : [])]);
-  const dadosEmitente = [emitente.empresa, emitente.contato, emitente.endereco]
+  const pix = chavePix(emitente);
+  const contato = String(emitente.contato ?? '').trim();
+  const contatoEhPix = Boolean(chavePix({contato}));
+  const dadosEmitente = [emitente.empresa, contatoEhPix ? '' : contato, emitente.endereco, pix ? 'Chave Pix: ' + pix : '']
     .map(valor => String(valor ?? '').trim()).filter(Boolean);
   if (dadosEmitente.length) blocos.push(['🏢 *EMITENTE*', ...dadosEmitente]);
   blocos.push(['Obrigado pela preferência!']);
