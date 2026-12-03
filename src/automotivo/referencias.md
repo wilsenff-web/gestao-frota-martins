@@ -1,6 +1,6 @@
 # Pesquisa preliminar de mão de obra automotiva
 
-Consulta em 03/12/2026. A oficina pratica preço fixo por serviço. As referências de horas e tempos documentadas abaixo servem apenas para contextualizar a pesquisa inicial. A carga do catálogo não converte esses dados em preços nem cadastra preços locais sem fonte confirmada.
+Consulta em 03/12/2026. A oficina pratica preço fixo por serviço. As referências de horas e tempos documentadas abaixo servem apenas para contextualizar a pesquisa inicial. O sistema usa apenas faixas publicadas por serviço como referência de preço.
 
 | Fonte | Data | Região | Natureza e uso |
 | --- | --- | --- | --- |
@@ -16,4 +16,6 @@ Consulta em 03/12/2026. A oficina pratica preço fixo por serviço. As referênc
 | [Centro Automotivo Porto Serviço, Araruama](https://www.portoseguro.com.br/centro-automotivo/oficinas/638) | Consulta em 03/12/2026 | Araruama/RJ | Preços comerciais anunciados a partir de R$ 199,90 para alinhamento e balanceamento e R$ 99,90 para higienização de ar-condicionado. Valores de entrada da loja, sujeitos ao veículo e à confirmação. |
 | [Edumar Auto Peças](https://www.edumarautopecas.com.br/) | Consulta em 03/12/2026 | Araruama/RJ | Catálogo local de serviços, sem tarifa pública para os itens pesquisados. |
 
-As ofertas locais identificadas não determinam o preço fixo da oficina Martins. A carga inicial deixa os valores em aberto até o cadastro dos preços adotados pela oficina.
+As ofertas locais identificadas não determinam o preço fixo da oficina Martins. A carga inicial inclui 57 sugestões de mão de obra para veículos comuns, sem peças ou insumos. Cada sugestão usa o ponto médio de uma faixa editorial publicada para um serviço equivalente. A base é nacional, com data de consulta de 03/12/2026. Nos 453 itens restantes, o preço fica sob consulta.
+
+As sugestões são editáveis no orçamento. A carga conserva preços padrão já cadastrados pela oficina. A [migração de referências](../../supabase/migrations/20261203135000_automotive_price_references.sql) registra cada correspondência, faixa e fonte, incluindo as páginas de [auto elétrica](https://mestreoficina.com.br/ferramentas/tabela-mao-de-obra-auto-eletrica), [ar-condicionado](https://mestreoficina.com.br/ferramentas/tabela-mao-de-obra-ar-condicionado-automotivo) e [preços por serviço](https://mestreoficina.com.br/ferramentas/mao-de-obra).

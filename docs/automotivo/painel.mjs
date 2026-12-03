@@ -165,7 +165,10 @@ export function montar({ host, api, frota, esc, empresa }) {
       ${input('Região','regiao','','required')}${input('Data da referência','data_referencia','','type="date" required')}</div>
       ${campoObservacoes('')}${salvar}</form>` + servicos().map(x => {
         const p = preco(x.id)?.atual;
-        return `<div class="auto-linha"><span>${esc(x.nome)}</span><span>${p ? moeda(p.preco_centavos) + ' · ' + esc(p.natureza.replaceAll('_',' ')) : 'Preço pendente'}</span></div>`;
+        const referencia = p?.natureza === 'referencia_publica';
+        const fonte = referencia && /^https?:\/\//i.test(p.url || '')
+          ? ` <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Ver fonte</a>` : '';
+        return `<div class="auto-linha"><span>${esc(x.nome)}</span><span>${p ? moeda(p.preco_centavos) + (referencia ? ' · Sugestão de mão de obra' : ' · ' + esc(p.natureza.replaceAll('_',' '))) : 'Preço sob consulta'}${fonte}</span></div>`;
       }).join('');
   }
   function historico(ordem) {

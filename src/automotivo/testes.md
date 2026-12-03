@@ -1,6 +1,6 @@
 # Orçamentos Automotivos — validação da versão candidata 2026.12.03.55
 
-A base de publicação é a versão 2026.12.02.54. A versão candidata separa a interface administrativa, as tabelas de orçamentos e a migração de catálogo. O catálogo contém 510 nomes distribuídos em 16 categorias. O preço é fixo por serviço e a carga inicial não fornece valores sem comprovação. A configuração de preço usa o valor aprovado pela oficina ou uma referência documentada, com data, região e fonte.
+A base de publicação é a versão 2026.12.02.54. A versão candidata separa a interface administrativa, as tabelas de orçamentos e a migração de catálogo. O catálogo contém 510 nomes distribuídos em 16 categorias. O preço é fixo por serviço e a carga inicial oferece 57 sugestões com faixas editoriais publicadas e preserva preços já cadastrados. A configuração de preço usa o valor aprovado pela oficina ou uma referência documentada, com data, região e fonte.
 
 ## Resultados no ambiente isolado
 
@@ -26,5 +26,5 @@ FROTA_CHROMIUM=/caminho/para/chromium node tests/automotivo/navegador.mjs
 - Confirmar backup restaurável do Supabase, incluindo os arquivos armazenados separadamente.
 - Aplicar as migrações em homologação com o mesmo esquema e regras da frota oficial. Repetir o teste de manutenção com os gatilhos oficiais e verificar viagens, metas, pagamentos, pendências e dashboards.
 - Testar instalação e atualização do PWA, tema claro/escuro e envio/compartilhamento no Android e no iPhone. A versão do service worker está alinhada com os três pontos de entrada.
-- Preencher os preços fixos iniciais com a tabela da oficina ou referências locais por serviço. Nenhum valor usado nos testes foi carregado como preço oficial.
+- Os 453 itens sem faixa correspondente ficam sob consulta. Nenhum valor fictício de teste foi carregado como referência.
 - Completar exibição de histórico detalhado de alterações e lista de serviços mais utilizados.
