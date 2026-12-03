@@ -197,6 +197,7 @@ export function montar({ host, api, frota, esc, empresa }) {
     }).join('') || '<p>Nenhum documento registrado.</p>';
   }
   function config() {
+    if (state.configEdicaoFechada) return botao('Editar configurações','editar-config');
     const d = state.config;
     return `<form class="auto-form" data-form="config"><div class="auto-grid">
       ${input('Empresa','empresa',d.empresa || empresa(),'required')}${input('CPF/CNPJ','documento',d.documento)}
@@ -208,7 +209,7 @@ export function montar({ host, api, frota, esc, empresa }) {
     const render = [editor,()=>historico(true),()=>cadastros(false),()=>cadastros(true),catalogo,precos,()=>historico(false),config];
     host.innerHTML = `<h1>Orçamentos Automotivos</h1><nav class="auto-actions" aria-label="Orçamentos Automotivos">${telas.map((t,i) =>
       `<button type="button" class="mini" data-auto="tela" data-id="${i}" aria-pressed="${i===state.tela}">${t}</button>`).join('')}</nav>
-      <section><h2>${telas[state.tela]}</h2><div data-aviso role="status">${esc(aviso)}</div>${render[state.tela]()}</section>`;
+      <section><h2>${telas[state.tela]}</h2><div data-aviso role="status"${state.tela === 7 && aviso === 'Configurações salvas.' ? ' class="auto-aviso-sucesso"' : ''}>${esc(aviso)}</div>${render[state.tela]()}</section>`;
     if (state.tela === 0) { atualizarItens(); pesquisa(state.busca); }
   }
   async function enviar(form) {
@@ -251,6 +252,7 @@ export function montar({ host, api, frota, esc, empresa }) {
     }
     if (kind === 'config') {
       await consulta(api.from('auto_config').update(values).eq('id',true).select('id').single());
+      state.configEdicaoFechada = true;
       return 'Configurações salvas.';
     }
     const table = api.from('auto_' + ({cliente:'clientes',veiculo:'veiculos',servico:'servicos'})[kind]);
@@ -468,6 +470,12 @@ export function montar({ host, api, frota, esc, empresa }) {
       }
       return;
     }
+    if (a === 'editar-config') {
+      state.configEdicaoFechada = false;
+      desenhar();
+      host.querySelector('[name=empresa]')?.focus();
+      return;
+    }
     if (a === 'cadastro' || a === 'editar-servico' || a === 'cancelar-edicao') {
       state.editar = a === 'cancelar-edicao' ? null : byId(state.tela === 2 ? clientes() : state.tela === 3 ? veiculos() : servicos(),id);
       desenhar(); host.querySelector('form input')?.focus(); return;
@@ -537,7 +545,12 @@ export function montar({ host, api, frota, esc, empresa }) {
     executar(async () => {
       const button = e.submitter;
       if (button) button.disabled = true;
-      try { const aviso = await enviar(e.target); await carregar(); desenhar(aviso); }
+      try {
+        const aviso = await enviar(e.target);
+        await carregar();
+        desenhar(aviso);
+        if (e.target.dataset.form === 'config') host.querySelector('[data-auto=editar-config]')?.focus();
+      }
       finally { if (button) button.disabled = false; }
     });
   });
