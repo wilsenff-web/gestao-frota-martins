@@ -49,7 +49,16 @@ export function montar({ host, api, frota, esc, empresa }) {
       }
       else if (key === 'config') state.config = await consulta(query.select('*').single());
       else if (key === 'manutencoes') state[key] = await consulta(query.select('ordem_id'));
-      else if (key === 'ordens' || key === 'orcamentos') state[key] = await consulta(query.select('*').order('numero',{ascending:false}).limit(100));
+      else if (key === 'ordens') {
+        const rows = [];
+        for (let pos = 0;; pos += 500) {
+          const lote = await consulta(api.from('auto_ordens').select('*').order('numero',{ascending:false}).range(pos,pos+499));
+          rows.push(...lote);
+          if (lote.length < 500) break;
+        }
+        state.ordens = rows;
+      }
+      else if (key === 'orcamentos') state.orcamentos = await consulta(query.select('*').order('numero',{ascending:false}).limit(100));
       else state[key] = await consulta(query.select('*').order(key === 'veiculos' ? 'modelo' : 'nome').limit(1000));
     }));
   }
@@ -199,22 +208,25 @@ export function montar({ host, api, frota, esc, empresa }) {
       }).join('');
   }
   function historico(ordem) {
-    const rows = ordem ? state.ordens : state.orcamentos;
+    const convertidos = new Set(state.ordens.map(x => x.orcamento_id));
+    const rows = ordem ? state.ordens : state.orcamentos.filter(x => !convertidos.has(x.id));
+    const acoes = {aguardando_aprovacao:'Aguardar aprovação',aprovado:'Aprovar e gerar ordem',
+      em_execucao:'Iniciar execução',concluido:'Concluir',cancelado:'Cancelar'};
     return rows.map(d => {
       const doc = ordem ? d.snapshot : d;
-      const vinculada = !ordem && state.ordens.some(x => x.orcamento_id === d.id);
       const proximos = ordem ? {aprovado:['em_execucao','cancelado'],em_execucao:['concluido','cancelado']} :
         {rascunho:['aguardando_aprovacao','aprovado','cancelado'],aguardando_aprovacao:['aprovado','cancelado'],aprovado:['cancelado']};
       return `<article class="auto-documento" data-documento-id="${esc(d.id)}"><header><strong>Nº ${numero(d.numero)} · ${esc(doc.cliente_snapshot.nome)}</strong>
         <span>${rotulos[d.status]} · ${moeda(doc.total_centavos)}</span></header><div class="auto-actions">
         ${botao('Ver documento','ver',d.id)}
+        ${ordem ? botao('Orçamento original','ver-origem',d.id) : ''}
         ${ordem && d.status === 'concluido' && doc.veiculo_frota_id ?
           (state.manutencoes.some(x=>x.ordem_id===d.id) ? '<span>Registrada na manutenção</span>' : botao('Registrar na manutenção da frota','manutencao',d.id)) : ''}
-        ${ordem ? '' : botao('Duplicar','duplicar',d.id) + (d.status === 'aprovado' ? botao(vinculada ? 'Ver ordem de serviço' : 'Gerar ordem de serviço','converter',d.id) :
+        ${ordem ? '' : botao('Duplicar','duplicar',d.id) + (d.status === 'aprovado' ? botao('Gerar ordem de serviço','converter',d.id) :
            d.status !== 'cancelado' ? botao('Editar','editar',d.id) : '')}
-        ${(proximos[d.status] || []).map(s=>botao(rotulos[s],'status',d.id + ':' + s)).join('')}
+        ${(proximos[d.status] || []).map(s=>botao(acoes[s],'status',d.id + ':' + s)).join('')}
         </div></article>`;
-    }).join('') || '<p>Nenhum documento registrado.</p>';
+    }).join('') || (ordem ? '<p>Nenhuma ordem de serviço registrada.</p>' : '<p>Nenhum orçamento sem ordem de serviço.</p>');
   }
   function config() {
     if (state.configEdicaoFechada) return botao('Editar configurações','editar-config');
@@ -538,32 +550,18 @@ export function montar({ host, api, frota, esc, empresa }) {
     const row = byId(ordem ? state.ordens : state.orcamentos, id.split(':')[0]);
     if (a === 'manutencao') { confirmarManutencao(row); return; }
     if (a === 'ver') { documento(ordem ? {...row.snapshot,numero:row.numero} : row,ordem); return; }
+    if (a === 'ver-origem') { documento(row.snapshot,false); return; }
     if (a === 'editar' || a === 'duplicar') {
       state.doc = {...row,id:a==='editar'?row.id:null};
       state.itens = row.itens.map(({unitario_centavos,...x})=>({...x,valor:unitario_centavos/100}));
       state.tela = 0; desenhar(); return;
     }
-    if (a === 'converter') {
-      const localizarOrdem = async () => {
-        const rows = await consulta(api.from('auto_ordens').select('*').eq('orcamento_id',id).limit(1));
-        return rows[0];
-      };
-      let vinculada = state.ordens.find(x => x.orcamento_id === id) || await localizarOrdem();
-      let criada = false;
-      if (!vinculada) {
-        try {
-          vinculada = await consulta(api.from('auto_ordens').insert({orcamento_id:id}).select('*').single());
-          criada = true;
-        } catch (e) {
-          if (e.code !== '23505') throw e;
-          vinculada = await localizarOrdem();
-          if (!vinculada) throw e;
-        }
-      }
+    if (a === 'converter' || (!ordem && a === 'status' && id.endsWith(':aprovado'))) {
+      const vinculada = await consulta(api.rpc('auto_aprovar_e_gerar_ordem',{p_orcamento:row.id}));
       await carregar();
       if (!state.ordens.some(x => x.id === vinculada.id)) state.ordens.unshift(vinculada);
       state.tela = 1;
-      desenhar('Ordem de serviço nº ' + numero(vinculada.numero) + (criada ? ' criada.' : ' já vinculada ao orçamento.'));
+      desenhar('Ordem de serviço nº ' + numero(vinculada.numero) + ' vinculada ao orçamento.');
       const cartao = Array.from(host.querySelectorAll('[data-documento-id]')).find(el => el.dataset.documentoId === vinculada.id);
       cartao?.querySelector('button')?.focus();
       return;
