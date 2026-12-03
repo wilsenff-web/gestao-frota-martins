@@ -1,4 +1,4 @@
-import { montar } from './painel.mjs';
+import { montar } from './painel.mjs?v=busca-fechar-1';
 
 const nome = 'Orçamentos Automotivos';
 const renderOriginal = render;
@@ -47,6 +47,12 @@ render = function () {
   }
   document.querySelector('#main').replaceChildren(modulo);
 };
+document.addEventListener('pointerdown', e => {
+  if (modulo?.isConnected && !modulo.querySelector('[data-busca-servicos]')?.contains(e.target)) {
+    modulo.dispatchEvent(new Event('fechar-busca-servicos'));
+  }
+}, true);
+
 document.addEventListener('click',e => {
   if (e.target.closest('#nav [data-page],#mobile [data-page]')) {
     aberto = false;
