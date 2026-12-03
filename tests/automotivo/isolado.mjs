@@ -28,7 +28,7 @@ await db.exec(`
     using (martins_private.is_admin()) with check (martins_private.is_admin());
   insert into public.frota_records (kind,id,data,version) values ('veiculos','frota-teste','{"km":1000}',1);
 `);
-for (const id of ['20261203133000_automotive_estimates','20261203134000_automotive_catalog','20261203135000_automotive_price_references','20261203140000_automotive_additional_prices']) {
+for (const id of ['20261203133000_automotive_estimates','20261203134000_automotive_catalog','20261203135000_automotive_price_references','20261203140000_automotive_additional_prices','20261203141000_automotive_alternator_belt']) {
   await db.exec(await readFile(new URL('../../supabase/migrations/' + id + '.sql',import.meta.url),'utf8'));
 }
 const first = async (sql,args) => (await db.query(sql,args)).rows[0];
@@ -39,7 +39,7 @@ await assert.rejects(db.exec("select auto_reajustar_precos('originais')"),/exclu
 await db.exec('set role anon');
 await assert.rejects(db.exec('select * from auto_servicos'),/permission denied/);
 await db.exec(`set role authenticated; set request.test_uid='${uid}'`);
-assert.equal((await first('select count(*)::int n from auto_servicos')).n,510);
+assert.equal((await first('select count(*)::int n from auto_servicos')).n,511);
 assert.equal((await first('select count(*)::int n from auto_precos')).n,82);
 const c = await first("insert into auto_clientes(nome,telefone) values ('Cliente teste','(22) 99999-1234') returning *");
 const v = await first("insert into auto_veiculos(cliente_id,modelo,placa,km) values ($1,'Veículo de terceiro','AAA1A11',345) returning *",[c.id]);
