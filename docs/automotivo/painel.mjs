@@ -90,9 +90,11 @@ export function montar({ host, api, frota, esc, empresa }) {
       </div>
       <div data-km-frota role="status"></div>
       <div class="auto-actions">${botao('Cadastrar cliente','atalho','2')}${botao('Cadastrar veículo de cliente','atalho','3')}</div>
-      ${input('Buscar serviços','busca',state.busca,'type="search" autocomplete="off"')}
-      <div data-adicao role="status"></div>
-      <div data-resultados></div>
+      <div data-busca-servicos>
+        ${input('Buscar serviços','busca',state.busca,'type="search" autocomplete="off"')}
+        <div data-adicao role="status"></div>
+        <div data-resultados></div>
+      </div>
       <div class="auto-actions">${botao('Adicionar peça','item','peca')}${botao('Adicionar outro custo','item','outro')}${botao('Adicionar serviço manual','item','mao_de_obra')}</div>
       <div data-itens></div>
       <div class="auto-grid">
@@ -143,6 +145,7 @@ export function montar({ host, api, frota, esc, empresa }) {
   }
   function pesquisa(valor) {
     const destino = host.querySelector('[data-resultados]');
+    if (!destino) return;
     destino.scrollTop = 0;
     if (!state.buscaAberta) {
       destino.replaceChildren();
@@ -623,6 +626,16 @@ export function montar({ host, api, frota, esc, empresa }) {
     const b = e.target.closest('[data-auto]');
     if (b) executar(async () => { b.disabled = true; try { await acao(b.dataset.auto,b.dataset.id); } finally { b.disabled = false; } });
   });
+  function fecharBusca() {
+    if (!state.buscaAberta) return;
+    state.buscaAberta = false;
+    pesquisa(state.busca);
+  }
+  host.addEventListener('fechar-busca-servicos', fecharBusca);
+  host.addEventListener('focusout', e => {
+    const busca = e.target.closest('[data-busca-servicos]');
+    if (busca && e.relatedTarget && !busca.contains(e.relatedTarget)) fecharBusca();
+  });
   host.addEventListener('invalid', e => {
     const alerta = e.target.closest('[data-form=orcamento]')?.querySelector('[data-erro-orcamento]');
     if (!alerta || alerta.textContent) return;
@@ -635,7 +648,7 @@ export function montar({ host, api, frota, esc, empresa }) {
     if (alerta) alerta.textContent = '';
     if (e.target.name === 'busca') {
       state.busca = e.target.value;
-      state.buscaAberta = true;
+      state.buscaAberta = Boolean(state.busca.trim());
       host.querySelector('[data-adicao]').textContent = '';
       pesquisa(state.busca);
     }
@@ -649,13 +662,19 @@ export function montar({ host, api, frota, esc, empresa }) {
     }
   });
   host.addEventListener('keydown', e => {
-    if (e.target.name !== 'busca' || e.isComposing || !['Enter','ArrowDown','Escape'].includes(e.key)) return;
-    e.preventDefault();
+    const busca = e.target.closest('[data-busca-servicos]');
+    if (!busca || e.isComposing) return;
+    const campo = busca.querySelector('[name=busca]');
     if (e.key === 'Escape') {
+      e.preventDefault();
+      state.busca = campo.value = '';
       state.buscaAberta = false;
       pesquisa(state.busca);
+      campo.focus({preventScroll:true});
       return;
     }
+    if (e.target !== campo || !['Enter','ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
     if (!state.buscaAberta) {
       state.buscaAberta = true;
       pesquisa(state.busca);
