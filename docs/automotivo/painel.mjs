@@ -117,6 +117,11 @@ export function montar({ host, api, frota, esc, empresa }) {
   }
   function pesquisa(valor) {
     const destino = host.querySelector('[data-resultados]');
+    destino.scrollTop = 0;
+    if (!state.buscaAberta) {
+      destino.replaceChildren();
+      return;
+    }
     const normalizar = texto => texto.toLocaleLowerCase('pt-BR').normalize('NFD')
       .replace(/\p{Diacritic}/gu,'').replace(/[^a-z0-9]+/g,' ').trim();
     const busca = normalizar(valor);
@@ -135,12 +140,13 @@ export function montar({ host, api, frota, esc, empresa }) {
       return pontuacao;
     };
     const disponiveis = servicos().filter(x => x.ativo).map(x => ({item:x,pontos:pontuar(normalizar(x.nome))}))
-      .filter(({item,pontos}) => termos.length ? pontos > 0 : item.favorito)
+      .filter(({item,pontos}) => !termos.length || pontos > 0)
       .sort((a,b) => b.pontos-a.pontos || a.item.nome.localeCompare(b.item.nome,'pt-BR'));
-    destino.innerHTML = disponiveis.slice(0,15).map(({item:x}) => {
-      const atual = preco(x.id,host.querySelector('[name=complexidade]').value)?.atual;
+    const complexidade = host.querySelector('[name=complexidade]').value;
+    destino.innerHTML = disponiveis.map(({item:x}) => {
+      const atual = preco(x.id,complexidade)?.atual;
       return `<div class="auto-linha"><span>${esc(x.nome)} · ${atual ? moeda(atual.preco_centavos) : 'Sob consulta'}</span>${botao('Adicionar','servico',x.id)}</div>`;
-    }).join('') || (termos.length ? '<p>Nenhum serviço encontrado.</p>' : '');
+    }).join('') || '<p>Nenhum serviço encontrado.</p>';
   }
   function cadastros(veiculo) {
     const row = state.editar || {};
@@ -499,6 +505,7 @@ export function montar({ host, api, frota, esc, empresa }) {
       atualizarItens();
       if (a === 'servico') {
         state.busca = '';
+        state.buscaAberta = false;
         const busca = host.querySelector('[name=busca]');
         busca.value = '';
         host.querySelector('[data-resultados]').replaceChildren();
@@ -578,12 +585,17 @@ export function montar({ host, api, frota, esc, empresa }) {
     try { await tarefa(); } catch(e) { erro(e); } finally { ocupado = false; }
   }
   host.addEventListener('click', e => {
+    if (e.target.name === 'busca' && !state.buscaAberta) {
+      state.buscaAberta = true;
+      pesquisa(e.target.value);
+    }
     const b = e.target.closest('[data-auto]');
     if (b) executar(async () => { b.disabled = true; try { await acao(b.dataset.auto,b.dataset.id); } finally { b.disabled = false; } });
   });
   host.addEventListener('input', e => {
     if (e.target.name === 'busca') {
       state.busca = e.target.value;
+      state.buscaAberta = true;
       host.querySelector('[data-adicao]').textContent = '';
       pesquisa(state.busca);
     }
@@ -596,10 +608,20 @@ export function montar({ host, api, frota, esc, empresa }) {
     }
   });
   host.addEventListener('keydown', e => {
-    if (e.key !== 'Enter' || e.target.name !== 'busca' || e.isComposing) return;
+    if (e.target.name !== 'busca' || e.isComposing || !['Enter','ArrowDown','Escape'].includes(e.key)) return;
     e.preventDefault();
+    if (e.key === 'Escape') {
+      state.buscaAberta = false;
+      pesquisa(state.busca);
+      return;
+    }
+    if (!state.buscaAberta) {
+      state.buscaAberta = true;
+      pesquisa(state.busca);
+      return;
+    }
     const encontrados = host.querySelectorAll('[data-resultados] [data-auto=servico]');
-    if (encontrados.length === 1) encontrados[0].click();
+    if (e.key === 'Enter' && encontrados.length === 1) encontrados[0].click();
     else encontrados[0]?.focus();
   });
   host.addEventListener('submit', e => {
