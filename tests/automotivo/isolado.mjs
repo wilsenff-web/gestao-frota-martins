@@ -28,7 +28,7 @@ await db.exec(`
     using (martins_private.is_admin()) with check (martins_private.is_admin());
   insert into public.frota_records (kind,id,data,version) values ('veiculos','frota-teste','{"km":1000}',1);
 `);
-for (const id of ['20261203133000_automotive_estimates','20261203134000_automotive_catalog','20261203135000_automotive_price_references','20261203140000_automotive_additional_prices','20261203141000_automotive_alternator_belt']) {
+for (const id of ['20261203133000_automotive_estimates','20261203134000_automotive_catalog','20261203135000_automotive_price_references','20261203140000_automotive_additional_prices','20261203141000_automotive_alternator_belt','20261203142000_automotive_pix']) {
   await db.exec(await readFile(new URL('../../supabase/migrations/' + id + '.sql',import.meta.url),'utf8'));
 }
 const first = async (sql,args) => (await db.query(sql,args)).rows[0];
@@ -83,10 +83,12 @@ assert.equal((await first("select auto_reajustar_precos('originais') n")).n,82);
 assert.equal(Number((await first('select total_centavos from auto_orcamentos where id=$1',[cotacao.id])).total_centavos),5400);
 const doc = {...cotacao,numero:1,emissao:'2026-12-03'};
 const msg = mensagem(doc,'ORÇAMENTO',{
-  empresa:'Oficina de teste',contato:'Chave Pix: exemplo',endereco:'Silva Jardim - RJ'
+  empresa:'Oficina de teste',contato:'Chave Pix exemplo',endereco:'Silva Jardim - RJ'
 });
-assert.match(msg,/🏢 \*EMITENTE\*\nOficina de teste\nChave Pix: exemplo\nSilva Jardim - RJ/);
+assert.match(msg,/🏢 \*EMITENTE\*\nOficina de teste\nSilva Jardim - RJ\nChave Pix: exemplo/);
 assert.doesNotMatch(mensagem(doc),/EMITENTE/);
+assert.match(mensagem(doc,'ORÇAMENTO',{contato:'Telefone da oficina',pix:'teste@example.invalid'}),
+  /Telefone da oficina\nChave Pix: teste@example.invalid/);
 assert.equal(new URL(whatsapp(msg,c.telefone)).searchParams.get('text'),msg);
 assert.match(msg,/📋 \*ORÇAMENTO Nº 0001\*/);
 assert.match(msg,/🛠️ \*SERVIÇOS\*/);
