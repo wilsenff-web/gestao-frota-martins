@@ -28,7 +28,7 @@ await db.exec(`
     using (martins_private.is_admin()) with check (martins_private.is_admin());
   insert into public.frota_records (kind,id,data,version) values ('veiculos','frota-teste','{"km":1000}',1);
 `);
-for (const id of ['20261203133000_automotive_estimates','20261203134000_automotive_catalog','20261203135000_automotive_price_references','20261203140000_automotive_additional_prices','20261203141000_automotive_alternator_belt','20261203142000_automotive_pix','20261203143000_automotive_approve_order']) {
+for (const id of ['20261203133000_automotive_estimates','20261203134000_automotive_catalog','20261203135000_automotive_price_references','20261203140000_automotive_additional_prices','20261203141000_automotive_alternator_belt','20261203142000_automotive_pix','20261203143000_automotive_approve_order','20261203144000_automotive_maintenance_plans']) {
   await db.exec(await readFile(new URL('../../supabase/migrations/' + id + '.sql',import.meta.url),'utf8'));
 }
 const first = async (sql,args) => (await db.query(sql,args)).rows[0];
@@ -71,7 +71,22 @@ await first("update auto_orcamentos set status='aprovado' where id=$1",[frota.id
 const ordem = await first("insert into auto_ordens(orcamento_id) values ($1) returning *",[frota.id]);
 await assert.rejects(first("select auto_registrar_manutencao($1,1200,date '2026-12-01')",[ordem.id]),/Conclua/);
 for (const status of ['em_execucao','concluido']) await first('update auto_ordens set status=$1 where id=$2',[status,ordem.id]);
-await first("select auto_registrar_manutencao($1,1200,date '2026-12-01')",[ordem.id]);
+await db.exec(`insert into frota_records(kind,id,data,version) values
+  ('viagens','viagem-km','{"veiculo_id":"frota-teste","status":"Concluída","km_final":"1150"}',1),
+  ('planos_manutencao','oleo-teste','{"veiculo_id":"frota-teste","servico":"Troca de óleo","intervalo_km":10000,"intervalo_dias":180}',1),
+  ('planos_manutencao','outro-carro','{"veiculo_id":"outro","servico":"Troca de óleo"}',1);`);
+const contexto = await first("select auto_contexto_manutencao('frota-teste') as contexto");
+assert.deepEqual(contexto.contexto,{km:1150,planos:[{id:'oleo-teste',servico:'Troca de óleo'}]});
+const registrar = vinculos => first("select auto_registrar_manutencao_com_planos($1,1200,date '2026-12-01',$2::jsonb) as id",[ordem.id,JSON.stringify(vinculos)]);
+await assert.rejects(registrar({'0':'outro-carro'}),/pertencer ao veículo/);
+assert.equal((await first("select count(*)::int n from auto_manutencoes")).n,0);
+const lancamento = await registrar({'0':'oleo-teste'});
+await assert.rejects(registrar({'0':'oleo-teste'}),/já foi/);
+const proximo = await first(`select data->'servicos'->0->>'plano_id' plano,
+  (data->>'km')::int + 10000 km, ((data->>'data')::date + 180)::text prazo
+  from frota_records where kind='manutencoes' and id=$1`,[lancamento.id]);
+assert.deepEqual(proximo,{plano:'oleo-teste',km:11200,prazo:'2027-05-30'});
+assert.equal((await first("select count(*)::int n from frota_records where kind='despesas'")).n,1);
 await assert.rejects(first("select auto_registrar_manutencao($1,1200,date '2026-12-01')",[ordem.id]),/já foi/);
 assert.equal((await first("select data->>'valor' as valor from frota_records where kind='despesas'")).valor,'54.0000000000000000');
 assert.equal((await first("select data->>'km' km from frota_records where kind='veiculos'")).km,'1200');
