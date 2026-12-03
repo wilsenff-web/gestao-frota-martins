@@ -82,7 +82,11 @@ assert.equal((await first("select auto_reajustar_precos('percentual','Óleos e f
 assert.equal((await first("select auto_reajustar_precos('originais') n")).n,82);
 assert.equal(Number((await first('select total_centavos from auto_orcamentos where id=$1',[cotacao.id])).total_centavos),5400);
 const doc = {...cotacao,numero:1,emissao:'2026-12-03'};
-const msg = mensagem(doc);
+const msg = mensagem(doc,'ORÇAMENTO',{
+  empresa:'Oficina de teste',contato:'Chave Pix: exemplo',endereco:'Silva Jardim - RJ'
+});
+assert.match(msg,/🏢 \*EMITENTE\*\nOficina de teste\nChave Pix: exemplo\nSilva Jardim - RJ/);
+assert.doesNotMatch(mensagem(doc),/EMITENTE/);
 assert.equal(new URL(whatsapp(msg,c.telefone)).searchParams.get('text'),msg);
 assert.match(msg,/📋 \*ORÇAMENTO Nº 0001\*/);
 assert.match(msg,/🛠️ \*SERVIÇOS\*/);
