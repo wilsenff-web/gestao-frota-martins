@@ -1,0 +1,16 @@
+.auto-modulo { --auto-borda: color-mix(in srgb, #FFD54A 65%, var(--border, #888)); }
+.auto-modulo section { margin-top: 1rem; }
+.auto-modulo .auto-form { display: grid; gap: .85rem; max-width: 60rem; }
+.auto-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.auto-modulo label { display: grid; gap: .3rem; min-width: 0; font-weight: 600; }
+.auto-modulo .control { width: 100%; min-height: 44px; font-size: 1rem; box-sizing: border-box; }
+.auto-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
+.auto-modulo button { min-height: 44px; white-space: normal; }
+.auto-modulo [aria-pressed="true"] { color: #171400; background: #FFD54A; }
+.auto-modulo fieldset, .auto-modulo details, .auto-documento { border: 1px solid var(--auto-borda); border-radius: .75rem; padding: .7rem; margin: .5rem 0; min-width: 0; }
+.auto-modulo summary { cursor: pointer; min-height: 35px; }
+.auto-linha, .auto-documento header { display: flex; align-items: center; justify-content: space-between; gap: .55rem; flex-wrap: wrap; padding: .4rem 0; overflow-wrap: anywhere; }
+.auto-modulo [data-aviso]:not(:empty) { padding: .65rem; margin: .45rem 0; border-inline-start: 3px solid #FFD54A; }
+.auto-modulo dialog { max-width: min(92vw, 44rem); max-height: 85dvh; border: 1px solid var(--auto-borda); border-radius: .8rem; color: inherit; background: var(--panel, Canvas); }
+.auto-modulo dialog::backdrop { background: #0008; }
+.auto-modulo pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
