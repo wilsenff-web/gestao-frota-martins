@@ -22,7 +22,7 @@ export function montar({ host, api, frota, esc, empresa }) {
   const opcao = (v, t, selecionado) => `<option value="${esc(v)}" ${v === selecionado ? 'selected' : ''}>${esc(t)}</option>`;
   const input = (rotulo, name, val = '', extra = '') =>
     `<label>${rotulo}<input class="control" name="${name}" value="${esc(val ?? '')}" ${extra}></label>`;
-  const select = (rotulo, name, options) => `<label>${rotulo}<select class="control" name="${name}">${options}</select></label>`;
+  const select = (rotulo, name, options, required = false) => `<label>${rotulo}<select class="control" name="${name}" ${required ? 'required' : ''}>${options}</select></label>`;
   const botao = (txt, acao, id = '') => `<button type="button" class="mini" data-auto="${acao}" data-id="${esc(id)}">${txt}</button>`;
   const salvar = '<button type="submit" class="btn">Salvar</button>';
   const campoObservacoes = value => `<label>Observações<textarea class="control" name="observacoes">${esc(value || '')}</textarea></label>`;
@@ -58,9 +58,9 @@ export function montar({ host, api, frota, esc, empresa }) {
     const car = d.veiculo_frota_id ? 'f:' + d.veiculo_frota_id : d.veiculo_cliente_id ? 'c:' + d.veiculo_cliente_id : '';
     return `<form data-form="orcamento" class="auto-form">
       <div class="auto-grid">
-      ${select('Cliente','cliente_id',opcao('','Selecione',d.cliente_id) + clientes().map(x => opcao(x.id,x.nome,d.cliente_id)).join(''))}
+      ${select('Cliente','cliente_id',opcao('','Selecione',d.cliente_id) + clientes().map(x => opcao(x.id,x.nome,d.cliente_id)).join(''),true)}
       ${select('Veículo','veiculo',opcao('','Selecione',car) + frota().map(x => opcao('f:' + x.id,'Frota · ' + x.modelo + ' · ' + x.placa,car)).join('') +
-        veiculos().filter(x => x.cliente_id === d.cliente_id).map(x => opcao('c:' + x.id,x.modelo + ' · ' + (x.placa || 'Sem placa'),car)).join(''))}
+        veiculos().filter(x => x.cliente_id === d.cliente_id).map(x => opcao('c:' + x.id,x.modelo + ' · ' + (x.placa || 'Sem placa'),car)).join(''),true)}
       ${input('Validade em dias','validade_dias',d.validade_dias ?? state.config.validade_dias,'type="number" min="1" max="365" required')}
       ${select('Complexidade','complexidade',[['padrao','Padrão'],['intermediaria','Intermediária'],['alta','Alta']].map(([v,t]) => opcao(v,t,d.complexidade ?? 'padrao')).join(''))}
       </div>
@@ -76,6 +76,7 @@ export function montar({ host, api, frota, esc, empresa }) {
       </div>
       ${campoObservacoes(d.observacoes)}
       <output data-total aria-live="polite"></output>
+      <div data-erro-orcamento role="alert"></div>
       ${salvar}
       </form>`;
   }
@@ -592,7 +593,16 @@ export function montar({ host, api, frota, esc, empresa }) {
     const b = e.target.closest('[data-auto]');
     if (b) executar(async () => { b.disabled = true; try { await acao(b.dataset.auto,b.dataset.id); } finally { b.disabled = false; } });
   });
+  host.addEventListener('invalid', e => {
+    const alerta = e.target.closest('[data-form=orcamento]')?.querySelector('[data-erro-orcamento]');
+    if (!alerta || alerta.textContent) return;
+    const mensagens = {cliente_id:'Selecione o cliente.',veiculo:'Selecione o veículo.',valor:'Informe o valor unitário do serviço ou da peça.',
+      quantidade:'Informe uma quantidade válida.',descricao:'Preencha a descrição do item.',validade_dias:'Informe uma validade entre 1 e 365 dias.',desconto:'Informe o desconto. Use 0 se não houver desconto.'};
+    alerta.textContent = mensagens[e.target.name] || e.target.validationMessage;
+  }, true);
   host.addEventListener('input', e => {
+    const alerta = e.target.closest('[data-form=orcamento]')?.querySelector('[data-erro-orcamento]');
+    if (alerta) alerta.textContent = '';
     if (e.target.name === 'busca') {
       state.busca = e.target.value;
       state.buscaAberta = true;
@@ -635,6 +645,11 @@ export function montar({ host, api, frota, esc, empresa }) {
         await carregar();
         desenhar(aviso);
         if (e.target.dataset.form === 'config') host.querySelector('[data-auto=editar-config]')?.focus();
+      }
+      catch (e) {
+        const alerta = e.target.querySelector('[data-erro-orcamento]');
+        if (!alerta || !alerta.isConnected) throw e;
+        alerta.textContent = e.message;
       }
       finally { if (button) button.disabled = false; }
     });
