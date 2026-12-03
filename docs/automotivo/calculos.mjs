@@ -35,16 +35,16 @@ export function mensagem(doc, titulo = 'ORÇAMENTO') {
   const veiculo = doc.veiculo_snapshot;
   const separador = '━━━━━━━━━━━━━━━━━━';
   const campos = (dados, chaves) => chaves.flatMap(([chave, rotulo]) => dados[chave] ? [rotulo + ': ' + dados[chave]] : []);
-  const blocos = [['📋 *' + titulo + ' Nº ' + numero(doc.numero) + '*', separador],
-    ['👤 *CLIENTE*', ...campos(cliente, [['nome','Nome'],['telefone','Telefone']])],
-    ['🚗 *VEÍCULO*', ...campos(veiculo, [['modelo','Modelo'],['placa','Placa'],['ano','Ano'],['cor','Cor']])]];
-  for (const [tipo, rotulo] of [['mao_de_obra','🛠️ *SERVIÇOS*'],['peca','🔧 *PEÇAS*'],['outro','*DEMAIS CUSTOS*']]) {
+  const blocos = [['☑️ *' + titulo + ' Nº ' + numero(doc.numero) + '*', separador],
+    ['✍️ *CLIENTE*', ...campos(cliente, [['nome','Nome'],['telefone','Telefone']])],
+    ['⚙️ *VEÍCULO*', ...campos(veiculo, [['modelo','Modelo'],['placa','Placa'],['ano','Ano'],['cor','Cor']])]];
+  for (const [tipo, rotulo] of [['mao_de_obra','⚒️ *SERVIÇOS*'],['peca','⚙️ *PEÇAS*'],['outro','*DEMAIS CUSTOS*']]) {
     const itens = doc.itens.filter(item => item.tipo === tipo);
     if (itens.length) blocos.push([rotulo, ...itens.map(item => '• ' + item.descricao + (item.quantidade > 1 ? ' × ' + item.quantidade : '') + ': ' + moeda(item.quantidade * item.unitario_centavos))]);
   }
   blocos.push([separador, ...(doc.desconto_centavos ? ['Desconto: ' + moeda(doc.desconto_centavos)] : []),
-    '💰 *TOTAL GERAL: ' + moeda(doc.total_centavos) + '*']);
-  blocos.push(['📅 Data: ' + doc.emissao.split('-').reverse().join('/'), '📌 Validade: ' + doc.validade_dias + (doc.validade_dias === 1 ? ' dia' : ' dias'), ...(doc.observacoes ? [doc.observacoes] : [])]);
+    '⭐ *TOTAL GERAL: ' + moeda(doc.total_centavos) + '*']);
+  blocos.push(['⏱️ Data: ' + doc.emissao.split('-').reverse().join('/'), 'ℹ️ Validade: ' + doc.validade_dias + (doc.validade_dias === 1 ? ' dia' : ' dias'), ...(doc.observacoes ? [doc.observacoes] : [])]);
   blocos.push(['Obrigado pela preferência!']);
   return blocos.map(bloco => bloco.join('\n')).join('\n\n');
 }
