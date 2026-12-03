@@ -1,5 +1,5 @@
 import { gerarPdf } from './pdf.mjs';
-import { centavos, mensagem, moeda, numero, totais, whatsapp } from './calculos.mjs';
+import { centavos, chavePix, mensagem, moeda, numero, totais, whatsapp } from './calculos.mjs';
 
 const rotulos = {
   rascunho:'Rascunho', aguardando_aprovacao:'Aguardando aprovação', aprovado:'Aprovado',
@@ -213,7 +213,7 @@ export function montar({ host, api, frota, esc, empresa }) {
     const d = state.config;
     return `<form class="auto-form" data-form="config"><div class="auto-grid">
       ${input('Empresa','empresa',d.empresa || empresa(),'required')}${input('CPF/CNPJ','documento',d.documento)}
-      ${input('Contato','contato',d.contato)}${input('Endereço','endereco',d.endereco)}
+      ${input('Contato','contato',chavePix({contato:d.contato}) ? '' : d.contato)}${input('Chave Pix','pix',chavePix(d))}${input('Endereço','endereco',d.endereco)}
       ${input('URL do logotipo','logotipo',d.logotipo,'type="url"')}
       ${input('Validade padrão em dias','validade_dias',d.validade_dias,'type="number" min="1" max="365" required')}</div>${salvar}</form>`;
   }
@@ -392,6 +392,7 @@ export function montar({ host, api, frota, esc, empresa }) {
       if (!w) { el.querySelector('[data-msg]').textContent = 'Permita a janela de impressão.'; return; }
       w.opener = null;
       const config = state.config;
+      const pix = chavePix(config);
       const logo = /^https:\/\//i.test(config.logotipo || '') ? `<img src="${esc(config.logotipo)}" alt="" height="42">` : '';
       const dados = (titulo,objeto,campos) => `<section><h2>${titulo}</h2><dl>${campos.filter(([k])=>objeto[k]!=null && objeto[k]!=='')
         .map(([k,label])=>`<dt>${label}:</dt><dd>${esc(objeto[k])}</dd>`).join('')}</dl></section>`;
@@ -427,7 +428,7 @@ export function montar({ host, api, frota, esc, empresa }) {
       <p class="agradecimento">Obrigado pela preferência!</p>
       <div class="assinatura">Assinatura</div>
       <footer><strong>${esc(config.empresa || 'Gestão de Frota Martins')}</strong>
-      ${[config.documento,config.contato,config.endereco].filter(Boolean).map(p=>`<div>${esc(p)}</div>`).join('')}</footer></div>
+      ${[config.documento,chavePix({contato:config.contato}) ? '' : config.contato,config.endereco,pix ? 'Chave Pix: '+pix : ''].filter(Boolean).map(p=>`<div>${esc(p)}</div>`).join('')}</footer></div>
       <p><button type="button" onclick="window.print()">Imprimir / Salvar PDF</button></p></main></html>`);
       w.document.close();
     };
