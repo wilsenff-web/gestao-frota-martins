@@ -28,7 +28,7 @@ await db.exec(`
     using (martins_private.is_admin()) with check (martins_private.is_admin());
   insert into public.frota_records (kind,id,data,version) values ('veiculos','frota-teste','{"km":1000}',1);
 `);
-for (const id of ['20261203133000_automotive_estimates','20261203134000_automotive_catalog','20261203135000_automotive_price_references','20261203140000_automotive_additional_prices','20261203141000_automotive_alternator_belt','20261203142000_automotive_pix']) {
+for (const id of ['20261203133000_automotive_estimates','20261203134000_automotive_catalog','20261203135000_automotive_price_references','20261203140000_automotive_additional_prices','20261203141000_automotive_alternator_belt','20261203142000_automotive_pix','20261203143000_automotive_approve_order']) {
   await db.exec(await readFile(new URL('../../supabase/migrations/' + id + '.sql',import.meta.url),'utf8'));
 }
 const first = async (sql,args) => (await db.query(sql,args)).rows[0];
@@ -55,9 +55,11 @@ const cotacao = await criar(v.id,null);
 assert.equal(Number(cotacao.total_centavos),5400);
 await assert.rejects(criar(v.id,null,120),/até 100/);
 await assert.rejects(first('insert into auto_ordens(orcamento_id) values ($1) returning *',[cotacao.id]),/Aprove/);
-await first("update auto_orcamentos set status='aprovado' where id=$1",[cotacao.id]);
+const aprovada = await first('select auto_aprovar_e_gerar_ordem($1) as ordem',[cotacao.id]);
+const repetida = await first('select auto_aprovar_e_gerar_ordem($1) as ordem',[cotacao.id]);
+assert.equal(aprovada.ordem.id,repetida.ordem.id);
 await assert.rejects(first("update auto_orcamentos set desconto_valor=0 where id=$1",[cotacao.id]),/Duplique/);
-const os = await first("insert into auto_ordens(orcamento_id) values ($1) returning *",[cotacao.id]);
+const os = aprovada.ordem;
 assert.equal(Number(os.snapshot.total_centavos),5400);
 await assert.rejects(first("insert into auto_ordens(orcamento_id) values ($1)",[cotacao.id]),/duplicate key/);
 await assert.rejects(first("update auto_ordens set status='concluido' where id=$1",[os.id]),/inválida/);
