@@ -278,7 +278,7 @@ export function montar({ host, api, frota, esc, empresa }) {
       <button type="button" class="mini" data-copiar>Copiar mensagem</button>
       <button type="button" class="mini" data-imprimir>Imprimir</button>
       <button type="button" class="mini" data-pdf>Gerar PDF</button>
-      ${navigator.share && navigator.canShare ? '<button type="button" class="mini" data-compartilhar hidden>Compartilhar PDF</button>' : ''}
+      <button type="button" class="mini" data-compartilhar>Compartilhar PDF</button>
       <button type="button" class="mini" data-fechar>Fechar</button></div><p data-msg role="status"></p>`;
     host.append(el);
     el.addEventListener('close',()=>el.remove(),{once:true});
@@ -289,47 +289,107 @@ export function montar({ host, api, frota, esc, empresa }) {
     };
     const gerar = el.querySelector('[data-pdf]');
     const compartilhar = el.querySelector('[data-compartilhar]');
+    const aviso = el.querySelector('[data-msg]');
+    let arquivo;
+    let preparando;
+    let baixado = false;
+    function prepararPdf() {
+      preparando ??= gerarPdf(doc,state.config,ordem).then(bytes => {
+        arquivo = new File([bytes],(ordem?'ordem-':'orcamento-')+numero(doc.numero)+'.pdf',{type:'application/pdf'});
+        return arquivo;
+      }).catch(e => { preparando = undefined; throw e; });
+      return preparando;
+    }
+    function baixarPdf() {
+      const url = URL.createObjectURL(arquivo);
+      const link = document.createElement('a');
+      link.download = arquivo.name;
+      link.href = url;
+      link.click();
+      baixado = true;
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }
+    function orientarAnexo() {
+      if (!baixado) baixarPdf();
+      aviso.textContent = 'O compartilhamento direto está indisponível aqui. Abra a pasta Downloads e anexe ' + arquivo.name + ' no WhatsApp ou em outro aplicativo.';
+    }
+    function aceitaArquivo() {
+      try { return typeof navigator.share === 'function' && navigator.canShare?.({files:[arquivo]}); }
+      catch { return false; }
+    }
     gerar.onclick = async () => {
       gerar.disabled = true;
-      const aviso = el.querySelector('[data-msg]');
       try {
-        const bytes = await gerarPdf(doc,state.config,ordem);
-        const arquivo = new File([bytes],(ordem?'ordem-':'orcamento-')+numero(doc.numero)+'.pdf',{type:'application/pdf'});
-        const url = URL.createObjectURL(arquivo);
-        const link = document.createElement('a');
-        link.download = arquivo.name;
-        link.href = url;
-        link.click();
-        setTimeout(()=>URL.revokeObjectURL(url),60000);
-        if (compartilhar && navigator.canShare({files:[arquivo]})) {
-          compartilhar.hidden = false;
-          compartilhar.onclick = async () => {
-            try { await navigator.share({files:[arquivo]}); }
-            catch (e) { if(e.name!=='AbortError') aviso.textContent = 'Não foi possível compartilhar o PDF.'; }
-          };
-        }
+        await prepararPdf();
+        baixarPdf();
         aviso.textContent = 'PDF gerado.';
       } catch (e) { aviso.textContent = e.message; }
       finally { gerar.disabled = false; }
+    };
+    compartilhar.onclick = async () => {
+      compartilhar.disabled = true;
+      try {
+        if (!arquivo) {
+          aviso.textContent = 'Preparando o PDF…';
+          await prepararPdf();
+        }
+        if (!aceitaArquivo()) { orientarAnexo(); return; }
+        if (navigator.userActivation?.isActive === false) {
+          aviso.textContent = 'PDF pronto. Clique novamente em Compartilhar PDF.';
+          return;
+        }
+        try {
+          await navigator.share({files:[arquivo]});
+          aviso.textContent = 'Compartilhamento concluído.';
+        } catch (e) {
+          if (e.name === 'AbortError') aviso.textContent = 'Compartilhamento cancelado.';
+          else orientarAnexo();
+        }
+      } catch (e) { aviso.textContent = e.message; }
+      finally { compartilhar.disabled = false; }
     };
     el.querySelector('[data-imprimir]').onclick = () => {
       const w = window.open('','_blank');
       if (!w) { el.querySelector('[data-msg]').textContent = 'Permita a janela de impressão.'; return; }
       w.opener = null;
       const config = state.config;
-      const logo = /^https:\/\//i.test(config.logotipo || '') ? `<img src="${esc(config.logotipo)}" alt="" height="64">` : '';
+      const logo = /^https:\/\//i.test(config.logotipo || '') ? `<img src="${esc(config.logotipo)}" alt="" height="42">` : '';
+      const dados = (titulo,objeto,campos) => `<section><h2>${titulo}</h2><dl>${campos.filter(([k])=>objeto[k]!=null && objeto[k]!=='')
+        .map(([k,label])=>`<dt>${label}:</dt><dd>${esc(objeto[k])}</dd>`).join('')}</dl></section>`;
+      const secoes = [['mao_de_obra','Serviços'],['peca','Peças'],['outro','Demais custos']].map(([tipo,titulo])=>{
+        const itens = doc.itens.filter(x=>x.tipo===tipo);
+        return itens.length ? `<section><h2>${titulo}</h2><table><tbody>${itens.map(x=>`<tr><td>${esc(x.descricao)}
+          ${x.quantidade!==1 ? `<small>${x.quantidade} un. × ${moeda(x.unitario_centavos)}</small>` : ''}</td>
+          <td>${moeda(x.unitario_centavos*x.quantidade)}</td></tr>`).join('')}</tbody></table></section>` : '';
+      }).join('');
       w.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Documento nº ${numero(doc.numero)}</title>
-      <style>body{font:14px system-ui;color:#111;margin:24px}header{border-bottom:2px solid #a77b15}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #bbb;text-align:left;padding:6px}tr{break-inside:avoid}p{white-space:pre-wrap}@media print{button{display:none}}</style>
-      <header>${logo}<h1>${esc(config.empresa)}</h1><p>${esc([config.documento,config.contato,config.endereco].filter(Boolean).join(' · '))}</p></header>
-      <h2>${ordem?'Ordem de serviço':'Orçamento'} nº ${numero(doc.numero)}</h2>
-      <p>Emissão ${esc(doc.emissao.split('-').reverse().join('/'))} · Validade ${doc.validade_dias} dia(s)</p>
-      <p>${esc(Object.values(doc.cliente_snapshot).filter(Boolean).join(' · '))}</p>
-      <p>${esc(Object.values(doc.veiculo_snapshot).filter(Boolean).join(' · '))}</p>
-      <table><thead><tr><th>Tipo</th><th>Descrição</th><th>Qtd.</th><th>Unitário</th><th>Total</th></tr></thead>
-      <tbody>${doc.itens.map(x=>`<tr><td>${tipos[x.tipo]}</td><td>${esc(x.descricao)}</td><td>${x.quantidade}</td><td>${moeda(x.unitario_centavos)}</td><td>${moeda(x.unitario_centavos*x.quantidade)}</td></tr>`).join('')}</tbody></table>
-      <p>Subtotal ${moeda(doc.subtotal_centavos)} · Desconto ${moeda(doc.desconto_centavos)}</p><strong>Total geral ${moeda(doc.total_centavos)}</strong>
-      <p>${esc(doc.observacoes || '')}</p><p>____________________________________<br>Aprovação ou assinatura</p>
-      <button type="button" onclick="window.print()">Imprimir / Salvar PDF</button></html>`);
+      <style>
+      *{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      body{font:14px system-ui,sans-serif;color:#192129;margin:0}header{background:#0e736a;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center}
+      h1{margin:0 0 4px;font-size:24px;text-transform:uppercase}main{padding:20px}section{margin-bottom:12px}
+      h2{margin:0 0 5px;padding:5px 10px;background:#eef2f7;color:#0e736a;font-size:15px;text-transform:uppercase;break-after:avoid}
+      dl{display:grid;grid-template-columns:minmax(90px,24%) 1fr;margin:0;padding:3px 10px;gap:3px 10px}
+      dt,.muted{color:#576470}dd{margin:0;overflow-wrap:anywhere}
+      table{border-collapse:collapse;width:100%}td{border-bottom:1px solid #e5e9ed;padding:7px 10px}td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+      tr{break-inside:avoid}small{display:block;color:#576470}.total{display:flex;justify-content:space-between;gap:12px;background:#0e736a;color:white;padding:12px 10px;font-size:16px}
+      .assinatura{border-top:1px solid #576470;text-align:center;color:#576470;margin:34px auto 20px;padding-top:4px;width:74%}
+      .fim{break-inside:avoid}.agradecimento{color:#0e736a;margin-top:5px}footer{background:#eef2f7;padding:9px 10px;overflow-wrap:anywhere}
+      .observacao{white-space:pre-wrap;margin:8px 10px}@media print{button{display:none}}@page{size:A4;margin:8mm}
+      </style>
+      <header><div><h1>${ordem?'Ordem de serviço':'Orçamento'}</h1>Serviços automotivos · Nº ${numero(doc.numero)}</div>${logo}</header><main>
+      ${dados('Cliente',doc.cliente_snapshot,[['nome','Nome'],['documento','CPF/CNPJ'],['telefone','Telefone'],['endereco','Endereço'],['cidade','Cidade'],['uf','UF']])}
+      ${dados('Veículo',doc.veiculo_snapshot,[['modelo','Modelo'],['placa','Placa'],['ano','Ano'],['cor','Cor'],['chassi','Chassi'],['km','KM']])}
+      ${secoes}
+      ${doc.observacoes ? `<section><h2>Observações</h2><p class="observacao">${esc(doc.observacoes)}</p></section>` : ''}
+      <div class="fim">
+      ${Number(doc.desconto_centavos) ? `<p class="muted">Subtotal: ${moeda(doc.subtotal_centavos)} · Desconto: ${moeda(doc.desconto_centavos)}</p>` : ''}
+      <div class="total"><strong>TOTAL GERAL:</strong><strong>${moeda(doc.total_centavos)}</strong></div>
+      <p class="muted">Data: ${esc(doc.emissao.split('-').reverse().join('/'))} · Validade: ${doc.validade_dias} dia(s)</p>
+      <p class="agradecimento">Obrigado pela preferência!</p>
+      <div class="assinatura">Assinatura</div>
+      <footer><strong>${esc(config.empresa || 'Gestão de Frota Martins')}</strong>
+      ${[config.documento,config.contato,config.endereco].filter(Boolean).map(p=>`<div>${esc(p)}</div>`).join('')}</footer></div>
+      <p><button type="button" onclick="window.print()">Imprimir / Salvar PDF</button></p></main></html>`);
       w.document.close();
     };
     el.showModal();
