@@ -14,7 +14,7 @@ const categorias = ['Motor e retífica','Óleos e filtros','Sistema de freios','
   'Escapamento','Diagnósticos e revisões','Estética automotiva','Outros serviços'];
 
 export function montar({ host, api, frota, esc, empresa }) {
-  const state = { tela:0, itens:[], doc:null };
+  const state = { tela:0, itens:[], doc:null, busca:'' };
   const clientes = () => state.clientes || [];
   const veiculos = () => state.veiculos || [];
   const servicos = () => state.servicos || [];
@@ -65,7 +65,8 @@ export function montar({ host, api, frota, esc, empresa }) {
       ${select('Complexidade','complexidade',[['padrao','Padrão'],['intermediaria','Intermediária'],['alta','Alta']].map(([v,t]) => opcao(v,t,d.complexidade ?? 'padrao')).join(''))}
       </div>
       <div class="auto-actions">${botao('Cadastrar cliente','atalho','2')}${botao('Cadastrar veículo de cliente','atalho','3')}</div>
-      ${input('Buscar serviços','busca','','type="search" autocomplete="off"')}
+      ${input('Buscar serviços','busca',state.busca,'type="search" autocomplete="off"')}
+      <div data-adicao role="status"></div>
       <div data-resultados></div>
       <div class="auto-actions">${botao('Adicionar peça','item','peca')}${botao('Adicionar outro custo','item','outro')}${botao('Adicionar serviço manual','item','mao_de_obra')}</div>
       <div data-itens></div>
@@ -116,11 +117,18 @@ export function montar({ host, api, frota, esc, empresa }) {
   }
   function pesquisa(valor) {
     const destino = host.querySelector('[data-resultados]');
-    const termos = valor.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu,'');
-    const disponiveis = servicos().filter(x => x.ativo &&
-      (termos ? x.nome.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu,'').includes(termos) : x.favorito));
-    destino.innerHTML = disponiveis.slice(0,15).map(x => `<div class="auto-linha"><span>${esc(x.nome)}</span>${botao('Adicionar','servico',x.id)}</div>`).join('') ||
-      (termos ? '<p>Nenhum serviço encontrado.</p>' : '');
+    const normalizar = texto => texto.toLocaleLowerCase('pt-BR').normalize('NFD')
+      .replace(/\p{Diacritic}/gu,'').replace(/[^a-z0-9]+/g,' ').trim();
+    const busca = normalizar(valor);
+    const termos = busca.split(' ').filter(t => t && !['e','de','do','da','o','a'].includes(t));
+    const disponiveis = servicos().filter(x => x.ativo && (termos.length
+      ? termos.every(t => normalizar(x.nome).includes(t)) : x.favorito));
+    const ordem = x => normalizar(x.nome).startsWith(busca) ? 0 : 1;
+    disponiveis.sort((a,b) => ordem(a) - ordem(b));
+    destino.innerHTML = disponiveis.slice(0,15).map(x => {
+      const atual = preco(x.id,host.querySelector('[name=complexidade]').value)?.atual;
+      return `<div class="auto-linha"><span>${esc(x.nome)} · ${atual ? moeda(atual.preco_centavos) : 'Sob consulta'}</span>${botao('Adicionar','servico',x.id)}</div>`;
+    }).join('') || (termos.length ? '<p>Nenhum serviço encontrado.</p>' : '');
   }
   function cadastros(veiculo) {
     const row = state.editar || {};
@@ -201,7 +209,7 @@ export function montar({ host, api, frota, esc, empresa }) {
     host.innerHTML = `<h1>Orçamentos Automotivos</h1><nav class="auto-actions" aria-label="Orçamentos Automotivos">${telas.map((t,i) =>
       `<button type="button" class="mini" data-auto="tela" data-id="${i}" aria-pressed="${i===state.tela}">${t}</button>`).join('')}</nav>
       <section><h2>${telas[state.tela]}</h2><div data-aviso role="status">${esc(aviso)}</div>${render[state.tela]()}</section>`;
-    if (state.tela === 0) { atualizarItens(); pesquisa(''); }
+    if (state.tela === 0) { atualizarItens(); pesquisa(state.busca); }
   }
   async function enviar(form) {
     const values = Object.fromEntries(new FormData(form));
@@ -387,7 +395,18 @@ export function montar({ host, api, frota, esc, empresa }) {
         state.itens.push({tipo:'mao_de_obra',descricao:s.nome,quantidade:1,servico_id:id,
           referencia_id:p?.id,complexidade:nivel,valor:p ? String(p.preco_centavos/100) : ''});
       }
-      atualizarItens(); return;
+      atualizarItens();
+      if (a === 'servico') {
+        state.busca = '';
+        const busca = host.querySelector('[name=busca]');
+        busca.value = '';
+        host.querySelector('[data-resultados]').replaceChildren();
+        busca.focus({preventScroll:true});
+        const item = state.itens.at(-1);
+        host.querySelector('[data-adicao]').textContent = item.descricao + ' adicionado ao orçamento. ' +
+          (item.valor === '' ? 'Informe o valor unitário abaixo.' : 'Valor sugerido: ' + moeda(centavos(item.valor)) + '.');
+      }
+      return;
     }
     if (a === 'cadastro' || a === 'editar-servico' || a === 'cancelar-edicao') {
       state.editar = a === 'cancelar-edicao' ? null : byId(state.tela === 2 ? clientes() : state.tela === 3 ? veiculos() : servicos(),id);
@@ -432,13 +451,25 @@ export function montar({ host, api, frota, esc, empresa }) {
     if (b) executar(async () => { b.disabled = true; try { await acao(b.dataset.auto,b.dataset.id); } finally { b.disabled = false; } });
   });
   host.addEventListener('input', e => {
-    if (e.target.name === 'busca') pesquisa(e.target.value);
+    if (e.target.name === 'busca') {
+      state.busca = e.target.value;
+      host.querySelector('[data-adicao]').textContent = '';
+      pesquisa(state.busca);
+    }
     if (e.target.closest('[data-form=orcamento]')) atualizarTotal();
   });
   host.addEventListener('change', e => {
+    if (e.target.name === 'complexidade' && e.target.closest('[data-form=orcamento]')) pesquisa(state.busca);
     if (e.target.name === 'cliente_id' && e.target.closest('[data-form=orcamento]')) {
       guardarRascunho(); state.doc.veiculo_cliente_id = null; desenhar();
     }
+  });
+  host.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.target.name !== 'busca' || e.isComposing) return;
+    e.preventDefault();
+    const encontrados = host.querySelectorAll('[data-resultados] [data-auto=servico]');
+    if (encontrados.length === 1) encontrados[0].click();
+    else encontrados[0]?.focus();
   });
   host.addEventListener('submit', e => {
     if (!e.target.matches('[data-form]')) return;
