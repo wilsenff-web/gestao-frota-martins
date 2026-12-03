@@ -1,4 +1,4 @@
-import { moeda, numero } from './calculos.mjs';
+import { chavePix, moeda, numero } from './calculos.mjs';
 
 let biblioteca;
 function carregarBiblioteca() {
@@ -134,7 +134,9 @@ export async function gerarPdf(arquivo, empresa, ordem = false, lib, obterLogo =
   y-=57;
   linha('Data: '+arquivo.emissao.split('-').reverse().join('/')+' · Validade: '+arquivo.validade_dias+' dia(s)',{color:cinza});
   linha('Obrigado pela preferência!',{size:12,color:verde});
-  const contato=[empresa.empresa || 'Gestão de Frota Martins',empresa.documento,empresa.contato,empresa.endereco].filter(Boolean);
+  const pix=chavePix(empresa);
+  const contato=[empresa.empresa || 'Gestão de Frota Martins',empresa.documento,
+    chavePix({contato:empresa.contato}) ? '' : empresa.contato,empresa.endereco,pix ? 'Chave Pix: '+pix : ''].filter(Boolean);
   manter(52+contato.length*15);
   y-=19;
   pagina.drawLine({start:{x:margem+70,y},end:{x:direita-70,y},thickness:.6,color:cinza});
