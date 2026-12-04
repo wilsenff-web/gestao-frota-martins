@@ -155,9 +155,9 @@ export function montar({ host, api, frota, esc, empresa }) {
       .replace(/\p{Diacritic}/gu,'').replace(/[^a-z0-9]+/g,' ').trim();
     const busca = normalizar(valor);
     const palavras = busca.split(' ').filter(t => t && !['e','de','do','da','o','a','dos','das','para'].includes(t));
-    const operacoes = new Set(['troca','trocar','substituir','substituicao']);
-    const especificas = palavras.filter(t => !operacoes.has(t));
-    const termos = [...new Set(especificas.length ? especificas : palavras)];
+    // Cada termo digitado, inclusive "substituir", participa da busca.
+    // Assim, "SU" encontra "Substituir" e a palavra completa não vira busca vazia.
+    const termos = [...new Set(palavras)];
     const pontuar = nome => {
       const tokens = nome.split(' ');
       let pontuacao = 0;
@@ -618,6 +618,12 @@ export function montar({ host, api, frota, esc, empresa }) {
     ocupado = true;
     try { await tarefa(); } catch(e) { erro(e); } finally { ocupado = false; }
   }
+  host.addEventListener('focusin', e => {
+    if (e.target.name === 'busca') {
+      state.buscaAberta = true;
+      pesquisa(e.target.value);
+    }
+  });
   host.addEventListener('click', e => {
     if (e.target.name === 'busca' && !state.buscaAberta) {
       state.buscaAberta = true;
@@ -627,9 +633,14 @@ export function montar({ host, api, frota, esc, empresa }) {
     if (b) executar(async () => { b.disabled = true; try { await acao(b.dataset.auto,b.dataset.id); } finally { b.disabled = false; } });
   });
   function fecharBusca() {
-    if (!state.buscaAberta) return;
+    if (!state.buscaAberta && !state.busca) return;
     state.buscaAberta = false;
-    pesquisa(state.busca);
+    state.busca = '';
+    const campo = host.querySelector('[name=busca]');
+    if (campo) campo.value = '';
+    const adicao = host.querySelector('[data-adicao]');
+    if (adicao) adicao.textContent = '';
+    pesquisa('');
   }
   host.addEventListener('fechar-busca-servicos', fecharBusca);
   host.addEventListener('focusout', e => {
