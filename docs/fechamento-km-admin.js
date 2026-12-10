@@ -27,7 +27,7 @@
     const readings = snapshot?.leituras || result.readings;
     if (!readings.length) return '<p class="muted">Nenhuma viagem de trabalho concluída nesta semana.</p>';
     const body = readings.map(item => `<tr><td>${esc(date(item.data))}</td><td>${esc(item.veiculo||'Veículo')}</td><td>${item.km_inicial==null?'—':value(item.km_inicial)+' km'}</td><td>${item.km_final==null?'—':value(item.km_final)+' km'}</td><td>${value(item.km_rodados)} km</td></tr>`).join('');
-    return `<div style="overflow-x:auto"><table class="report-table"><thead><tr><th>Data</th><th>Veículo</th><th>KM inicial</th><th>KM final</th><th>KM rodados</th></tr></thead><tbody>${body}</tbody></table></div>`;
+    return `<p class="muted">A cobrança soma somente os KM das viagens de trabalho listadas. Deslocamentos sem receita e outros tipos de uso não entram nessa soma; por isso, a diferença entre as leituras inicial e final do odômetro pode ser maior.</p><div style="overflow-x:auto"><table class="report-table"><thead><tr><th>Data</th><th>Veículo</th><th>Odômetro inicial</th><th>Odômetro final</th><th>KM de trabalho</th></tr></thead><tbody>${body}</tbody></table></div>`;
   }
 
   function historyTable(driver) {
@@ -39,7 +39,7 @@
       const fields = financialFields(result || {},charge);
       return `<tr><td>${esc(date(start))} a ${esc(date(km.addDays(start,5)))}</td><td>${fields.km==null?'—':value(fields.km)+' km'}</td><td>${fields.allowance==null?'—':value(fields.allowance)+' km'}</td><td>${fields.excess==null?'—':value(fields.excess)+' km'}</td><td>${dinheiro(fields.total)}</td><td>${dinheiro(fields.paid)}</td><td>${dinheiro(fields.balance)}</td><td>${esc(fields.status)}</td><td><button type="button" class="mini" data-fechamento-semana="${start}">Consultar</button></td></tr>`;
     }).join('');
-    return `<div style="overflow-x:auto"><table class="report-table"><thead><tr><th>Semana</th><th>KM</th><th>Franquia</th><th>Excedentes</th><th>Total</th><th>Pago</th><th>Saldo</th><th>Situação</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return `<div style="overflow-x:auto"><table class="report-table"><thead><tr><th>Semana</th><th>KM de trabalho</th><th>Franquia</th><th>Excedentes</th><th>Total</th><th>Pago</th><th>Saldo</th><th>Situação</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
   function painelSemanal() {
@@ -55,7 +55,7 @@
     const result = km.calculate({trips:db.viagens,driver,vehicles:db.veiculos,start});
     const charge = km.findCharge(db.pendencias,driver.id,start);
     const fields = financialFields(result,charge);
-    const metrics = `<div class="detail-grid">${detailCell('KM inicial',result.kmInitial==null?'Vários veículos':value(result.kmInitial)+' km')}${detailCell('KM final',result.kmFinal==null?'Vários veículos':value(result.kmFinal)+' km')}${detailCell('KM rodados',value(fields.km)+' km')}${detailCell('Franquia permitida',value(fields.allowance)+' km')}${detailCell('KM excedentes',value(fields.excess)+' km')}${detailCell('Diárias usadas na franquia',dinheiro(fields.daily))}${detailCell('Valor por KM excedente',dinheiro(fields.rate))}${detailCell('Valor do excedente',dinheiro(fields.extra))}${detailCell('Total da cobrança',dinheiro(fields.total))}${detailCell('Valor pago',dinheiro(fields.paid))}${detailCell('Saldo restante',dinheiro(fields.balance))}${detailCell('Situação',fields.status)}</div>`;
+    const metrics = `<div class="detail-grid">${detailCell('Odômetro inicial (1ª viagem de trabalho)',result.kmInitial==null?'Vários veículos':value(result.kmInitial)+' km')}${detailCell('Odômetro final (última viagem de trabalho)',result.kmFinal==null?'Vários veículos':value(result.kmFinal)+' km')}${detailCell('KM em viagens de trabalho',value(fields.km)+' km')}${detailCell('Franquia permitida',value(fields.allowance)+' km')}${detailCell('KM excedentes',value(fields.excess)+' km')}${detailCell('Diárias usadas na franquia',dinheiro(fields.daily))}${detailCell('Valor por KM excedente',dinheiro(fields.rate))}${detailCell('Valor do excedente',dinheiro(fields.extra))}${detailCell('Total da cobrança',dinheiro(fields.total))}${detailCell('Valor pago',dinheiro(fields.paid))}${detailCell('Saldo restante',dinheiro(fields.balance))}${detailCell('Situação',fields.status)}</div>`;
     const missing = result.missingCombined ? `<p class="muted">Há ${result.missingCombined} viagem(ns) combinada(s) sem valor informado. Complete o acerto antes de fechar.</p>` : '';
     const duplicate = result.duplicateCount ? `<p class="muted">${result.duplicateCount} registro(s) duplicado(s) foram ignorados no cálculo.</p>` : '';
     const noRate = !fields.rate ? '<p class="muted">Cadastre a tarifa de KM excedente do motorista para liberar a cobrança.</p>' : '';
