@@ -629,7 +629,7 @@ function vehicleDetails(recordId){
  host.querySelector('[data-act="close"]').focus();
 }
 
-const defaultPendingTypes=['Diária atrasada','Empréstimo','Pedágio','Mau uso do veículo','Outras'];
+const defaultPendingTypes=['Diária atrasada','Empréstimo','Pedágio','Mau uso do veículo','Fechamento semanal de KM','Outras'];
 function pendingTypes(){return [...new Set([...defaultPendingTypes,...(Array.isArray(db.config.tipos_pendencia)?db.config.tipos_pendencia.map(t=>typeof t==='string'?t:t.nome).filter(Boolean):[])])];}
 function pendingTypeOptions(selected){const names=pendingTypes();if(selected&&!names.includes(selected))names.push(selected);return names.map(n=>[n,n]);}
 function pendingTypeManager(){

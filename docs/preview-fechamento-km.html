@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0d0d10">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:; font-src 'self' data:">
+  <title>Demonstração segura · Fechamento semanal de KM</title>
+  <link rel="stylesheet" href="app.css?v=20261209-fechamento-km-56">
+  <style>
+    body{background:#0d0d10;color:#f4f2ed;padding:20px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+    .preview-wrap{max-width:1120px;margin:0 auto}.preview-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid #443a1d;padding:4px 0 16px;margin-bottom:18px}.preview-head h1{font-size:20px;margin:0;color:#f5bd00}.preview-head p{margin:6px 0 0;color:#c7c1b4;font-size:13px}.preview-actions{display:flex;gap:8px;align-items:center}.preview-banner{background:#211b0c;border:1px solid #755c18;border-radius:10px;padding:12px 14px;margin-bottom:18px;color:#f5df9a;font-size:14px}.preview-banner strong{color:#ffd64a}.preview-footer{color:#aaa18e;font-size:12px;margin:14px 2px}.preview-wrap .panel{margin:12px 0}.preview-wrap .filters{align-items:end}.preview-wrap table{min-width:720px}@media(max-width:600px){body{padding:12px}.preview-head h1{font-size:18px}}
+  </style>
+</head>
+<body>
+<div class="preview-wrap">
+  <header class="preview-head"><div><h1>Gestão de Frota Martins · Demonstração</h1><p>Prévia local do fechamento semanal de KM · versão candidata 56</p></div><div class="preview-actions"><button type="button" class="mini" id="demo-reset">Reiniciar demonstração</button></div></header>
+  <div class="preview-banner"><strong>Ambiente seguro de demonstração.</strong> Os dados são fictícios e ficam somente neste navegador. Nenhum login, Supabase, motorista real ou cobrança de produção será acessado.</div>
+  <main id="main"></main>
+  <p class="preview-footer">Semana de exemplo: 30/11 a 05/12/2026. Experimente gerar a cobrança, registrar uma baixa parcial e consultar o saldo no histórico. Use “Reiniciar demonstração” para limpar os dados locais.</p>
+</div>
+<script src="fechamento-km-core.js?v=20261209-fechamento-km-56"></script>
+<script>
+var demoWeek='2026-11-30';
+var demoDriver={id:'demo-motorista',nome:'Motorista demonstração',excedente_valor_km:0.5};
+var db={motoristas:[demoDriver],veiculos:[{id:'demo-spin',modelo:'Spin demonstração',placa:'ABC-1234',diaria_trabalho:130}],viagens:[],pendencias:[],baixas:[],receitas:[],despesas:[],pagamentos:[]};
+for(var i=0;i<6;i++){var day=FrotaFechamentoKm.addDays(demoWeek,i);db.viagens.push({id:'demo-trip-'+i,motorista_id:demoDriver.id,veiculo_id:'demo-spin',status:'Concluída',tipo_uso:'Viagem de trabalho',data:day,data_fim:day,km_inicial:10000+i*300,km_final:10300+i*300,modalidade_diaria:'inteira',diaria_veiculo_snapshot:130});}
+try{var saved=JSON.parse(localStorage.getItem('frota_demo_fechamento_km_v1')||'{}');if(Array.isArray(saved.pendencias))db.pendencias=saved.pendencias;if(Array.isArray(saved.baixas))db.baixas=saved.baixas;}catch{}
+var tab='Pendências',myProfile={role:'admin',nome:'Administrador de demonstração'};
+var isDriver=function(){return false},money=function(n){return Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})},esc=function(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))},date=function(s){return s?new Date(s+'T12:00:00').toLocaleDateString('pt-BR'):'—'},detailCell=function(a,b){return '<div><div class="detail-label">'+esc(a)+'</div><div class="detail-value">'+esc(b)+'</div></div>'},agoraLocal=function(){return {data:'2026-12-09',hora:'12:00'}},id=function(){return 'demo-charge-'+Date.now()},loadOnline=async function(){};
+function finance(){var rows=db.pendencias.map(function(p){var st=FrotaFechamentoKm.paymentStats(p,db.baixas);return '<div class="panel"><strong>'+esc(p.tipo)+'</strong><p>'+esc(p.descricao)+'</p><p>Total: '+money(p.valor)+' · Pago: '+money(st.paid)+' · Saldo: '+money(st.balance)+' · '+esc(st.status)+'</p></div>';}).join('');return '<section class="panel"><h2>Financeiro · Pendências</h2><p class="muted">Área simulada para você conferir a cobrança criada pelo fechamento.</p>'+ (rows||'<p class="muted">Nenhuma cobrança de demonstração ainda. Gere uma no painel abaixo.</p>')+'</section>';}
+async function save(){try{localStorage.setItem('frota_demo_fechamento_km_v1',JSON.stringify({pendencias:db.pendencias,baixas:db.baixas}));}catch{}render();}
+function render(){document.querySelector('#main').innerHTML=finance();}
+function value(n){return Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2});}
+</script>
+<script src="fechamento-km-admin.js?v=20261209-fechamento-km-56"></script>
+<script>
+var demoFinanceWithWeeklyPanel=finance;
+finance=function(){var html=demoFinanceWithWeeklyPanel();var charge=db.pendencias.find(function(p){return p.origem===FrotaFechamentoKm.ORIGEM});if(!charge)return html;var stats=FrotaFechamentoKm.paymentStats(charge,db.baixas);var actions=stats.balance>0?'<div class="filters"><label>Valor da baixa (R$)<input class="control" id="demo-payment-amount" type="number" min="0.01" step="0.01" value="50"></label><button class="mini" type="button" data-demo-payment="'+esc(charge.id)+'">Registrar baixa parcial</button><button class="mini" type="button" data-demo-payment="'+esc(charge.id)+'" data-demo-full="true">Quitar saldo</button></div>':'<p class="muted">Esta cobrança de demonstração está quitada.</p>';var card='<section class="panel" id="demo-charge-panel"><h3>Cobrança gerada nesta demonstração</h3><p>Total: <strong>'+money(charge.valor)+'</strong> · Pago: <strong>'+money(stats.paid)+'</strong> · Saldo: <strong>'+money(stats.balance)+'</strong></p>'+actions+'</section>';return html.replace('<h3>Histórico de fechamentos</h3>',card+'<h3>Histórico de fechamentos</h3>');};
+document.addEventListener('DOMContentLoaded',function(){render();var dateInput=document.querySelector('[data-fechamento-data]');if(dateInput){dateInput.value=demoWeek;dateInput.dispatchEvent(new Event('change',{bubbles:true}));}});
+document.addEventListener('click',function(event){var pay=event.target.closest('[data-demo-payment]');if(pay){var charge=db.pendencias.find(function(p){return p.id===pay.dataset.demoPayment});if(!charge)return;var stats=FrotaFechamentoKm.paymentStats(charge,db.baixas);var requested=Number(document.querySelector('#demo-payment-amount')?.value);if(pay.dataset.demoFull!=='true'&&(!Number.isFinite(requested)||requested<=0)){window.alert('Digite um valor maior que zero.');return;}var amount=pay.dataset.demoFull==='true'?stats.balance:Math.min(stats.balance,requested);db.baixas.push({id:'demo-baixa-'+Date.now(),pendencia_id:charge.id,valor:amount,data:agoraLocal().data});save();return;}if(event.target.closest('#demo-reset')){try{localStorage.removeItem('frota_demo_fechamento_km_v1');}catch{}location.reload();}});
+</script>
+</body>
+</html>

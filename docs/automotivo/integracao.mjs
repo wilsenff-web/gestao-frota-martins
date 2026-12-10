@@ -38,6 +38,8 @@ render = function () {
       document.querySelector('#main').scrollIntoView({block:'start'});
     });
     nav.append(botao);
+    const sair = nav.querySelector('[data-online="signout"]');
+    if (sair) nav.append(sair);
   }
   if (!aberto) return;
   if (!modulo) {

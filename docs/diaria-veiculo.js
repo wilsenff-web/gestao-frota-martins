@@ -1,7 +1,7 @@
 (() => {
  const work = 'Viagem de trabalho';
  const positive = value => Number.isFinite(Number(value)) && Number(value)>0 ? Number(value) : 0;
- const tripDay = trip => trip.data || trip.data_fim;
+ const tripDay = trip => trip.data_fim || trip.data;
  const half = daily => Math.round(daily * 50) / 100;
  function aggregateDaily(trips, driver) {
   const days = new Map();
@@ -12,7 +12,6 @@
   }
   let cents = 0;
   for (const rows of days.values()) {
-   const modern = rows.some(row => positive(row.diaria_veiculo_snapshot));
    const vehicles = new Map();
    const distinct = new Set(rows.map(row => row.veiculo_id).filter(Boolean));
    for (const row of rows) {
@@ -20,8 +19,8 @@
      cents += Math.round(positive(row.valor) * 100);
      continue;
     }
-    const amount = Math.round(100 * settlementDailyAmount(row,driver,modern && distinct.size>1));
-    if (!modern || !row.veiculo_id) cents += amount;
+    const amount = Math.round(100 * settlementDailyAmount(row,driver,distinct.size>1));
+    if (!row.veiculo_id) cents += amount;
     else vehicles.set(row.veiculo_id, Math.max(vehicles.get(row.veiculo_id) || 0, amount));
    }
    for (const amount of vehicles.values()) cents += amount;
@@ -81,7 +80,6 @@
   last.setDate(last.getDate()+5);
   const end = last.toISOString().slice(0,10);
   const trips = db.viagens.filter(v=>v.status==='Concluída'&&usage(v)===work&&tripDay(v)>=start&&tripDay(v)<=end);
-  if (!trips.some(v=>positive(v.diaria_veiculo_snapshot))) return openWeekly();
   const rows = db.motoristas.map(driver=>{
    const mine = trips.filter(v=>v.motorista_id===driver.id);
    if (!mine.length) return '';

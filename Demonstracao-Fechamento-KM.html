@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0d0d10">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:; font-src 'self' data:">
+  <title>Demonstração segura · Fechamento semanal de KM</title>
+  <style>/* ==========================================================================
+   GESTÃO DE FROTA MARTINS · APP.CSS v2026.11.14 (redesign)
+   Identidade: grafite frio + dourado + toque de azul elétrico.
+   Nenhuma classe ou ID funcional foi alterado.
+   ========================================================================== */
+
+:root{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --bg:#0d0d10;--bg-elevated:#121216;--side:#0a0a0d;
+  --card:#18181d;--card-hover:#1d1d24;--field:#1e1e25;
+  --text:#f0ece2;--text-strong:#fff;--muted:#8a857c;
+  --line:rgba(255,255,255,.06);--line-strong:rgba(255,255,255,.10);
+  --gold:#f5bd00;--gold-soft:rgba(245,189,0,.10);--gold-line:rgba(245,189,0,.28);
+  --blue:#5b8dff;--blue-soft:rgba(91,141,255,.10);--blue-line:rgba(91,141,255,.25);
+  --success:#4caf7a;--danger:#ff6b5a;--warning:#ffb34b;
+  --accent:#3d300e;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.3);
+  --shadow:0 4px 24px rgba(0,0,0,.35);
+  --shadow-lg:0 20px 60px rgba(0,0,0,.5);
+  --radius:16px;--radius-lg:22px;--radius-pill:999px;
+}
+body.light{
+  --bg:#f4f2ed;--bg-elevated:#ebe7de;--side:#fff;
+  --card:#fff;--card-hover:#faf8f3;--field:#f0ece3;
+  --text:#1a1815;--text-strong:#000;--muted:#6b665e;
+  --line:rgba(0,0,0,.08);--line-strong:rgba(0,0,0,.12);
+  --gold:#d99e00;--gold-soft:rgba(217,158,0,.10);--gold-line:rgba(217,158,0,.30);
+  --blue:#3d6ee0;--blue-soft:rgba(61,110,224,.08);--blue-line:rgba(61,110,224,.25);
+  --success:#2e7d4f;--danger:#c0392b;--warning:#b8860b;
+  --accent:#fff0bd;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.04);
+  --shadow:0 4px 20px rgba(0,0,0,.08);
+  --shadow-lg:0 20px 60px rgba(0,0,0,.15);
+}
+*{box-sizing:border-box}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:rgba(245,189,0,.30);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(245,189,0,.55);background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+*{scrollbar-width:thin;scrollbar-color:rgba(245,189,0,.30) transparent}
+
+body{
+  margin:0;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -10%,rgba(245,189,0,.05) 0%,transparent 55%),
+    radial-gradient(ellipse 60% 40% at 95% 100%,rgba(91,141,255,.03) 0%,transparent 50%),
+    var(--bg);
+  color:var(--text);
+  font-size:14px;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+body.light{background:radial-gradient(ellipse 90% 55% at 50% -10%,rgba(217,158,0,.05) 0%,transparent 55%),radial-gradient(ellipse 60% 40% at 95% 100%,rgba(61,110,224,.03) 0%,transparent 50%),var(--bg)}
+
+.skip-link{position:absolute;left:-9999px;top:0;background:var(--gold);color:#1a1408;padding:12px 20px;z-index:9999;border-radius:0 0 12px 0;font-weight:700;text-decoration:none;font-size:14px;box-shadow:var(--shadow)}
+.skip-link:focus{left:0;outline:2px solid var(--text);outline-offset:2px}
+
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;background:transparent;color:inherit}
+button:focus-visible,.btn:focus-visible,.mini:focus-visible,.tab:focus-visible,.nav:focus-visible,.control:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* ---------- Layout principal ---------- */
+.app{display:flex;min-height:100vh}
+aside{
+  background:linear-gradient(180deg,var(--side) 0%,var(--bg) 100%);
+  border-right:1px solid var(--line);
+  width:240px;
+  flex-shrink:0;
+  padding:20px 14px;
+  position:sticky;top:0;height:100vh;
+  overflow-y:auto;
+  display:flex;flex-direction:column;
+}
+main{flex:1;min-width:0;padding:26px 32px 80px}
+h1{font-size:24px;font-weight:750;margin:0;letter-spacing:-.02em}
+h2{font-size:15px;font-weight:700;margin:28px 0 12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+h3{font-size:14px;font-weight:700;letter-spacing:-.01em}
+
+/* ---------- Brand ---------- */
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:15px;line-height:1.25;padding:4px 8px;margin-bottom:28px;color:var(--text-strong);letter-spacing:-.01em}
+.brand b{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--gold) 0%,#d99e00 100%);color:#1a1408;font-size:22px;margin-right:0;padding:0;flex-shrink:0;box-shadow:0 4px 16px rgba(245,189,0,.25)}
+.brand-photo{width:40px;height:40px;border-radius:12px;object-fit:cover;flex-shrink:0;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.brand span{min-width:0;overflow-wrap:anywhere}
+.brand-photo-button{display:grid;place-items:center;background:transparent;border:0;padding:0;cursor:pointer;flex:none;border-radius:12px}
+.brand-photo-button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* ---------- Nav sidebar ---------- */
+.nav{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;margin:2px 0;text-align:left;border-radius:12px;background:transparent;color:var(--muted);font-size:14px;position:relative;transition:color .15s,background-color .15s;white-space:normal}
+.nav::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%) scaleY(0);width:3px;height:20px;background:var(--gold);border-radius:2px;transition:transform .2s;transform-origin:center}
+.nav:hover{background:var(--gold-soft);color:var(--text)}
+.nav.active{background:var(--gold-soft);color:var(--gold);font-weight:700}
+.nav.active::before{transform:translateY(-50%) scaleY(1)}
+
+/* ---------- Account nav (rodapé da sidebar) ---------- */
+.account-label{margin:28px 12px 8px;color:var(--muted);font-size:12px;overflow-wrap:anywhere;font-weight:500}
+.account-label small{display:block;margin-top:5px;color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+
+/* ---------- Headers ---------- */
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:26px;flex-wrap:wrap}
+
+/* ---------- Botões ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:42px;padding:0 22px;
+  border-radius:var(--radius-pill);
+  background:linear-gradient(135deg,var(--gold) 0%,#e6a800 100%);
+  color:#1a1408;font-weight:700;font-size:14px;
+  box-shadow:0 2px 8px rgba(245,189,0,.20);
+  transition:filter .15s,box-shadow .15s,transform .15s;
+  text-decoration:none;
+}
+.btn:hover{filter:brightness(1.08);box-shadow:0 6px 20px rgba(245,189,0,.38);transform:translateY(-1px)}
+.btn:active{transform:translateY(0);filter:brightness(.96)}
+.btn.alt{background:var(--field);color:var(--text);box-shadow:none}
+.mini{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:36px;padding:6px 14px;
+  border-radius:var(--radius-pill);
+  background:transparent;color:var(--muted);
+  border:1px solid var(--line-strong);
+  font-size:13px;font-weight:500;
+  text-decoration:none;
+  transition:border-color .15s,color .15s,background-color .15s;
+}
+.mini:hover{color:var(--gold);border-color:var(--gold-line);background:var(--gold-soft)}
+button:disabled{opacity:.5;cursor:wait}
+
+/* ---------- Filtros e forms ---------- */
+.filters,.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.filters>*{flex:1;min-width:140px}
+.toolbar input{flex:1}
+.control{
+  background:var(--field);color:var(--text);
+  border:1px solid var(--line-strong);
+  padding:10px 14px;border-radius:12px;
+  min-width:0;min-height:42px;font-size:14px;
+  transition:border-color .15s,box-shadow .15s;
+}
+.control:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+.control::placeholder{color:var(--muted);opacity:.85}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.field.wide{grid-column:1/-1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;flex-wrap:wrap}
+
+/* ---------- Cards e panels ---------- */
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.card,.panel{
+  background:linear-gradient(160deg,var(--card) 0%,var(--bg-elevated) 100%);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:18px 20px;
+  box-shadow:var(--shadow-sm);
+  transition:border-color .2s,box-shadow .2s;
+  position:relative;
+}
+.card{overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:0;transition:opacity .25s}
+.card:hover{border-color:var(--gold-line);box-shadow:var(--shadow)}
+.card:hover::before{opacity:1}
+.card small{display:block;color:var(--muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-bottom:12px}
+.card strong{display:block;font-size:clamp(18px,2vw,22px);font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:var(--text-strong);line-height:1.1}
+.panel{margin-top:20px}
+.panel h2:first-child{margin-top:0}
+
+/* ---------- Linhas / rows ---------- */
+.row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);transition:background-color .15s}
+.row:last-child{border:0}
+.row .grow{flex:1;min-width:0}
+.row strong{overflow-wrap:anywhere;font-size:14px;font-weight:600}
+.row small{display:block;color:var(--muted);margin-top:5px;font-size:12px;line-height:1.5}
+.avatar{border-radius:50%;background:linear-gradient(135deg,#55451e 0%,#3d300e 100%);color:#ffdd72;min-width:38px;height:38px;display:grid;place-items:center;font-weight:700;font-size:13px;flex-shrink:0}
+
+/* ---------- Pills e tabs ---------- */
+.pill{display:inline-block;border-radius:var(--radius-pill);padding:4px 10px;background:var(--accent);color:var(--gold);font-size:11px;font-weight:600;letter-spacing:.02em}
+.tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.tab{background:var(--field);color:var(--muted);border-radius:var(--radius-pill);padding:9px 16px;font-size:13px;font-weight:500;transition:color .15s,background-color .15s;border:1px solid transparent}
+.tab:hover{color:var(--text)}
+.tab.active{background:var(--gold-soft);color:var(--gold);font-weight:700;border-color:var(--gold-line)}
+
+/* ---------- Empty states ---------- */
+.empty{text-align:center;padding:50px 16px;color:var(--muted);line-height:1.6;font-size:13px}
+
+/* ---------- Charts (base preservada — 3D virá do online.css) ---------- */
+.chart{height:220px;display:flex;align-items:flex-end;gap:8px;margin:30px 0 25px;border-bottom:1px solid var(--line)}
+.month{flex:1;height:100%;display:flex;align-items:end;gap:3px;justify-content:center;position:relative}
+.bar{background:#e7b200;width:35%;border-radius:4px 4px 0 0}
+.bar.red{background:#e6534e}
+.month span{position:absolute;bottom:-23px;font-size:11px;color:var(--muted)}
+.metric-key{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:middle}
+.metric-scales{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:11px;margin-top:22px}
+.metric-scroll{overflow-x:auto;padding-top:34px}
+.metric-chart{display:flex;gap:24px;padding:0 20px}
+.metric-group{flex:1;min-width:160px}
+.metric-bars{height:220px;display:flex;align-items:flex-end;justify-content:center;gap:20px;border-bottom:1px solid var(--line)}
+.metric-bar{position:relative;width:42px;max-width:30%;border-radius:5px 5px 0 0;min-height:0}
+.metric-bar>span{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;color:var(--text)}
+.metric-caption{text-align:center;padding:14px 0;line-height:1.5;overflow-wrap:anywhere}
+.metric-caption strong,.metric-caption small,.metric-caption b{display:block}
+.metric-caption small{color:var(--muted);font-size:11px}
+.metric-caption b{color:var(--gold);margin-top:5px}
+.yield-row{padding:18px 0;border-bottom:1px solid var(--line)}
+.yield-row:last-of-type{border-bottom:0}
+.yield-heading{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.yield-rate{color:var(--gold)}
+.yield-track{height:22px;border-radius:7px;background:var(--field);overflow:hidden}
+.yield-bar{height:100%;background:var(--gold);border-radius:7px}
+.yield-row p{font-size:12px;line-height:1.5;margin:8px 0 10px}
+
+/* ---------- Modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;padding:14px;z-index:10;animation:overlay-in .18s ease-out}
+@keyframes overlay-in{from{opacity:0}to{opacity:1}}
+.modal{
+  background:linear-gradient(160deg,var(--card) 0%,var(--bg-elevated) 100%);
+  border:1px solid var(--line-strong);
+  border-radius:20px;
+  padding:24px;
+  width:min(580px,100%);
+  max-height:90vh;overflow:auto;
+  box-shadow:var(--shadow-lg);
+  position:relative;
+  overscroll-behavior:contain;
+}
+.modal::before{content:'';position:absolute;top:0;left:20px;right:20px;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);border-radius:0 0 2px 2px}
+.modal h2{margin:0 0 6px;font-size:19px;font-weight:750;letter-spacing:-.01em;color:var(--text-strong);text-transform:none}
+
+/* ---------- Detalhes (modal de viagem) ---------- */
+.detail-label{font-size:11px;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.detail-value{font-size:14px;font-weight:600;overflow-wrap:anywhere;color:var(--text-strong)}
+.detail-block{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
+.detail-title{font-size:11px;color:var(--gold);font-weight:700;letter-spacing:.10em;margin-bottom:12px;text-transform:uppercase}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.detail-kms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.detail-km{background:var(--field);border-radius:12px;padding:12px 10px}
+.detail-km strong{font-size:18px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.detail-notes{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+
+/* ---------- Tabela de relatório ---------- */
+.report-table{width:100%;border-collapse:collapse;min-width:1050px}
+.report-table th,.report-table td{text-align:left;padding:12px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.report-table th{color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;background:var(--bg-elevated);position:sticky;top:0;z-index:1}
+.report-table td{font-size:12px;line-height:1.5}
+.report-table tbody tr:hover{background:var(--card-hover)}
+
+/* ---------- Mobile nav (bottom) ---------- */
+.mobile{display:none}
+.muted{color:var(--muted)}
+.banner{
+  background:linear-gradient(90deg,rgba(245,189,0,.10),rgba(245,189,0,.04));
+  color:var(--gold);
+  text-align:center;padding:10px 16px;
+  font-size:12px;font-weight:500;letter-spacing:.02em;
+  border-bottom:1px solid var(--gold-line);
+}
+
+/* ---------- Seletor de CNH ---------- */
+.cnh-upload-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,var(--gold) 0%,#e6a800 100%);color:#1a1408;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;max-width:100%;margin:5px 0 8px;box-shadow:0 2px 8px rgba(245,189,0,.2);transition:filter .15s,box-shadow .15s}
+.cnh-upload-button:hover{filter:brightness(1.06);box-shadow:0 4px 16px rgba(245,189,0,.35)}
+.cnh-upload-button:focus-within{outline:2px solid var(--text);outline-offset:3px}
+.cnh-filename{display:block;overflow-wrap:anywhere;margin-bottom:5px}
+
+/* ---------- Form section heading ---------- */
+.form-section-heading{border-top:1px solid var(--line);padding-top:16px;margin-top:6px;font-weight:700;color:var(--gold);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+
+/* ---------- Categorias de viagens (PRESERVADO 100%) ---------- */
+.trip-category-tabs{display:flex;flex-wrap:nowrap;gap:9px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;padding:5px 2px 12px;margin-bottom:8px;scrollbar-width:thin}.trip-category-tabs .tab{flex:0 0 auto;white-space:nowrap;min-width:105px}.trip-category-tabs .tab.active{background:var(--gold);color:#201906;font-weight:750}
+
+/* ---------- Responsivos ---------- */
+@media(max-width:1100px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){
+  aside{display:none}
+  main{padding:20px 18px 100px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card strong{font-size:18px}
+}
+@media(max-width:700px){
+  aside{display:none}
+  main{padding:17px 14px calc(105px + env(safe-area-inset-bottom))}
+  .head{flex-wrap:wrap;gap:8px}
+  h1{font-size:22px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .card{padding:14px}
+  .card small{font-size:9.5px;margin-bottom:10px}
+  .card strong{font-size:17px}
+  .grid{grid-template-columns:1fr}
+  .detail-grid{grid-template-columns:1fr 1fr}
+  .detail-kms strong{font-size:15px}
+  .field.wide{grid-column:auto}
+  .row{flex-wrap:wrap}
+  .row .grow{min-width:55%}
+  .btn{min-height:44px;padding:0 20px}
+  .mini{min-height:44px;padding:8px 14px}
+  .control{min-height:44px;font-size:16px}
+  .modal{padding:20px;border-radius:18px}
+  .mobile{
+    display:flex;
+    position:fixed;bottom:0;left:0;right:0;
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+    background:rgba(13,13,16,.94);
+    backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    border-top:1px solid var(--line-strong);
+    overflow-x:auto;overflow-y:hidden;
+    z-index:20;
+    scrollbar-width:none;
+  }
+  body.light .mobile{background:rgba(255,255,255,.94)}
+  .mobile::-webkit-scrollbar{display:none}
+  .mobile .nav{
+    width:auto;flex:0 0 auto;min-width:90px;max-width:160px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;
+    padding:8px 6px;
+    font-size:11px;text-align:center;
+    border-radius:14px;
+    color:var(--muted);
+  }
+  .mobile .nav::before{display:none}
+  .mobile .nav.active{background:var(--gold-soft);color:var(--gold);font-weight:700}
+  .banner{border-radius:0}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* Comprovantes: seletor de arquivo destacado em amarelo, inclusive no Android/iPhone */
+input[type="file"].control{cursor:pointer;max-width:100%;overflow:hidden}
+input[type="file"].control::file-selector-button{background:var(--gold);color:#17130a;border:0;border-radius:12px;padding:11px 14px;margin-right:12px;font-weight:750;cursor:pointer}
+input[type="file"].control::-webkit-file-upload-button{background:var(--gold);color:#17130a;border:0;border-radius:12px;padding:11px 14px;margin-right:12px;font-weight:750;cursor:pointer}
+
+/* ADM — formulários responsivos de viagens (iOS, Android e desktop) */
+#modal .overlay{box-sizing:border-box;padding:12px;max-width:100vw;overflow-x:hidden}
+#modal .modal{box-sizing:border-box;width:min(100%,680px);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto}
+#modal .modal form,#modal .modal .grid,#modal .modal .field{min-width:0;max-width:100%;box-sizing:border-box}
+#modal .modal .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal .modal .field.wide{grid-column:1/-1}
+#modal .modal input,#modal .modal select,#modal .modal textarea{box-sizing:border-box;min-width:0;max-width:100%;width:100%}
+#modal .modal input[type=file]{width:100%;min-width:0;overflow:hidden}
+#modal .modal .foot{display:flex;flex-wrap:wrap;gap:10px}
+.trip-card-action{display:flex;gap:7px;flex-wrap:wrap;min-width:0}
+@media(max-width:700px){
+ #modal .overlay{padding:8px}
+ #modal .modal{width:100%;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:16px}
+ #modal .modal .grid{grid-template-columns:minmax(0,1fr)}
+ #modal .modal .field.wide{grid-column:auto}
+ #modal .modal .foot>*{min-width:0;flex:1 1 120px}
+}
+
+/* Weekly chart: explicit pixel-height bars prevent collapsed flex percentages */
+.weekly-progress{overflow:hidden}
+.weekly-progress-header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px}
+.weekly-progress-header p{margin:5px 0 0}
+.weekly-progress-legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.weekly-progress-legend span{display:inline-flex;align-items:center;gap:5px}
+.weekly-key{display:inline-block;width:11px;height:11px;background:#e7b200;border-radius:2px}
+.weekly-key-money{background:#239c68}
+.weekly-progress-chart{display:grid!important;grid-template-columns:repeat(var(--weekly-count),minmax(0,1fr))!important;align-items:end!important;position:relative;isolation:isolate;gap:8px;height:220px;min-width:0;width:100%;margin:18px 0 100px;padding:0 12px;box-sizing:border-box}
+.weekly-progress-chart::before{content:"";position:absolute;left:4px;right:4px;bottom:-8px;height:20px;background:var(--chart-floor,#514a3d);transform:skewX(-42deg);z-index:0}
+.weekly-progress-chart::after{content:"";position:absolute;left:4px;right:4px;bottom:-15px;height:7px;background:var(--chart-front,#373026);z-index:0}
+.weekly-progress-person{position:relative;display:block!important;height:200px!important;min-width:0;z-index:1}
+.weekly-progress-columns{position:absolute;bottom:0;left:0;right:0;height:190px;display:flex!important;align-items:flex-end!important;justify-content:center;gap:clamp(3px,1vw,14px)}
+.weekly-progress-slot{height:190px;width:38%;max-width:65px;display:flex;align-items:flex-end;min-width:0}
+.weekly-progress-bar{width:100%;max-height:180px;position:relative;background:var(--column-color);z-index:2;flex-shrink:0}
+.weekly-progress-bar::before{content:"";position:absolute;top:-7px;left:0;width:100%;height:7px;transform:skewX(-42deg);transform-origin:bottom left;background:color-mix(in srgb,var(--column-color),white 28%)}
+.weekly-progress-bar::after{content:"";position:absolute;top:0;right:-8px;width:8px;height:100%;transform:skewY(-42deg);transform-origin:top left;background:color-mix(in srgb,var(--column-color),black 30%)}
+.weekly-progress-bar[style*="height:0px"]::before,.weekly-progress-bar[style*="height:0px"]::after{display:none}
+.weekly-progress-values{position:absolute;top:calc(100% + 28px);left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap;font-size:clamp(10px,1.1vw,13px);font-weight:650;line-height:1.25;color:var(--text)}
+.weekly-progress-values span:last-child{color:#2caa75}
+.weekly-progress-name{position:absolute;top:calc(100% + 66px);left:0;right:0;text-align:center;color:var(--text);font-weight:650;font-size:clamp(10px,1.2vw,13px);line-height:1.25;overflow-wrap:anywhere;max-height:35px;overflow:hidden}
+.weekly-progress-note{font-size:11px;line-height:1.5;margin:0}
+@media(max-width:600px){.weekly-progress{padding:12px!important}.weekly-progress-chart{gap:3px;padding:0 2px;margin-bottom:110px}.weekly-progress-columns{gap:3px}.weekly-progress-slot{width:40%}.weekly-progress-values{font-size:clamp(8px,2.2vw,11px);white-space:normal;text-align:center}.weekly-progress-name{font-size:clamp(8px,2.2vw,11px)}.weekly-progress-legend{font-size:10px}.weekly-progress-header strong{font-size:13px}}
+
+/* Dashboard de desempenho · bordas douradas luminosas */
+#main .panel,#main .card,.perf-shell{border:1px solid #e5b900;box-shadow:0 0 0 1px rgba(255,213,74,.14),0 0 12px rgba(255,213,74,.20),inset 0 0 12px rgba(255,213,74,.035)}
+.perf-shell{background:linear-gradient(155deg,var(--card),var(--bg-elevated));border-radius:16px;padding:16px;margin:14px 0 18px}
+.perf-heading,.perf-controls,.perf-second{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.perf-heading{justify-content:space-between;margin-bottom:10px}
+.perf-heading h2{margin:0;color:var(--gold)}
+.perf-heading p{margin:4px 0}
+.perf-controls button{border:1px solid #bb9500;border-radius:18px;background:var(--card);color:var(--text);padding:8px 13px;cursor:pointer}
+.perf-controls button.selected{background:#ffd54a;color:#161616;font-weight:800;box-shadow:0 0 10px rgba(255,213,74,.45)}
+.perf-second{margin-bottom:14px}
+.perf-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px}
+.perf-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.perf-kpi,.perf-graph{min-width:0;border:1px solid #d9af17;border-radius:13px;background:var(--card);padding:13px;box-shadow:0 0 9px rgba(255,213,74,.18)}
+.perf-kpi small,.perf-kpi strong{display:block}.perf-kpi small{margin:5px 0;color:var(--muted)}.perf-kpi strong{color:var(--gold);font-size:clamp(17px,2vw,23px);overflow-wrap:anywhere}
+.perf-icon{color:#ffd54a;font-size:22px}.perf-graph h3{margin:0 0 12px;color:var(--gold)}
+.perf-line{margin:10px 0}.perf-line span{font-weight:600}.perf-line strong{float:right;color:var(--gold)}.perf-line small{display:block;margin-top:3px;color:var(--muted)}
+.perf-track{clear:both;background:rgba(150,150,150,.18);height:17px;border-radius:5px;overflow:hidden;margin-top:6px}
+.perf-track div{height:100%;border-radius:4px;background:linear-gradient(180deg,#fff18b 0%,#ffd54a 28%,#c28b00 100%);box-shadow:inset -4px 0 3px #916800,0 0 7px #ffd54a}
+body.light #main .panel,body.light #main .card,body.light .perf-shell{box-shadow:0 0 0 1px rgba(180,130,0,.14),0 0 8px rgba(190,140,0,.15)}
+@media(max-width:850px){.perf-content{grid-template-columns:1fr}.perf-shell{padding:11px}.perf-heading{align-items:flex-start}.perf-kpi{padding:10px}.perf-controls button{padding:7px 10px}}
+
+
+/* Desempenho da Frota: controles agrupados e alinhados */
+.perf-heading{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+.perf-heading>.perf-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap}
+.perf-second{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap}
+.perf-week-controls,.perf-view-controls{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.perf-controls button{min-height:38px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+.perf-date-range{white-space:nowrap;text-align:center;font-size:13px}
+@media(max-width:1000px){.perf-second{justify-content:flex-start}.perf-view-controls{margin-left:0}}
+@media(max-width:640px){
+ .perf-heading{align-items:flex-start}
+ .perf-heading>.perf-controls{justify-content:flex-start;max-width:100%;flex-wrap:wrap}
+ .perf-second{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+ .perf-week-controls{flex-wrap:wrap;justify-content:center}
+ .perf-view-controls{justify-content:center}
+ .perf-date-range{flex:1 1 100%;order:-1}
+ .perf-week-controls button{flex:1 1 130px}
+ .perf-view-controls button{flex:1 1 0}
+}
+
+
+.driver-yield .metric-chart {
+ display: grid;
+ grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+ gap: 16px;
+ padding: 0;
+}
+.driver-yield .metric-group { min-width: 0; }
+.driver-yield .metric-bars { gap: clamp(10px, 2vw, 22px); }
+.driver-yield .metric-caption b {
+ display: inline-block;
+ border: 1px solid var(--gold);
+ border-radius: 9px;
+ padding: 3px 8px;
+}
+.driver-yield-values { display: none; }
+@media (max-width: 760px) {
+ .driver-yield .metric-chart { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+ .driver-yield .metric-bars, .driver-yield .metric-scales { display: none; }
+ .driver-yield .metric-caption {
+  padding: 10px 12px;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  text-align: left;
+ }
+ .driver-yield-values { display: grid; gap: 4px; margin: 6px 0; }
+ .driver-yield-values > div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+ .driver-yield-values dd { margin: 0; font-weight: 650; }
+}
+
+
+.weekly-settlement-details { margin: 12px 0; }
+.weekly-settlement-details > summary { cursor: pointer; color: var(--gold); font-weight: 700; padding: 8px 0; }
+.finance-tabs { margin-top: 22px; flex-wrap: nowrap; overflow-x: auto; padding: 2px; }
+.finance-tabs > .tab { flex: 0 0 auto; white-space: nowrap; }
+.finance-tabs-divider { flex: 0 0 1px; align-self: stretch; background: var(--line); margin: 5px 3px; }
+.weekly-chart-layout { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; margin: 10px 0 14px; }
+.weekly-settlement-chart { display: grid; grid-template-columns: repeat(var(--weekly-columns,6),minmax(54px,1fr)); gap: 4px; overflow-x: auto; }
+.weekly-day { display: grid; grid-template-rows: 3rem 74px auto auto auto; gap: 3px; text-align: center; font-size: .75rem; overflow-wrap: anywhere; }
+.weekly-day-plot { position: relative; border-bottom: 1px solid var(--line); }
+.weekly-day-bar { position: absolute; inset-inline: 25%; bottom: 0; background: #56916e; border-radius: 3px 3px 0 0; }
+.weekly-day-goal { align-self: end; padding-bottom: 5px; }
+.weekly-day-over { position: absolute; inset-inline: 25%; background: #d9a826; border-radius: 3px 3px 0 0; }
+.weekly-day-target { position: absolute; inset-inline: 12%; border-top: 2px dashed currentColor; }
+.weekly-chart-summary { display: grid; gap: 4px; border-inline-start: 1px solid var(--line); padding-inline-start: 12px; font-size: .85rem; }
+@media (max-width: 640px) {
+ .weekly-chart-layout { grid-template-columns: minmax(0,1fr); }
+ .weekly-chart-summary { border-inline-start: 0; border-top: 1px solid var(--line); padding: 8px 0 0; }
+}
+.weekly-settlement-table { overflow: auto; }
+.weekly-settlement-table table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.weekly-settlement-table th, .weekly-settlement-table td { text-align: left; vertical-align: top; padding: 6px; border-bottom: 1px solid var(--line); }
+.weekly-settlement-table summary { cursor: pointer; }
+
+.maintenance-cost-chart{display:flex;gap:12px;flex-wrap:wrap}
+.maintenance-cost-vehicle{flex:1 1 145px;max-width:240px;min-width:0;padding:10px;color:inherit;background:transparent;border:1px solid var(--line);border-radius:10px;cursor:pointer;overflow-wrap:anywhere}
+.maintenance-cost-vehicle:hover,.maintenance-cost-vehicle:focus-visible{border-color:var(--gold)}
+.maintenance-cost-columns{display:flex;gap:5px;justify-content:center;margin-bottom:8px}
+.maintenance-cost-series{flex:0 1 77px;display:grid;grid-template-rows:2.4em 65px;align-items:end;font-size:.8rem}
+.maintenance-cost-track{height:100%;display:flex;align-items:end;justify-content:center;border-bottom:1px solid var(--line)}
+.maintenance-cost-track>span{width:45%;border-radius:4px 4px 0 0;background:#d5a414}
+.maintenance-cost-track>.other{background:#818590}
+.maintenance-cost-panel .tab[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.maintenance-labor-details{padding:10px 0;border-bottom:1px solid var(--line)}
+.maintenance-labor-details summary{cursor:pointer;padding:8px 0}
+.maintenance-labor-details summary strong+strong{margin-inline-start:12px}
+</style>
+  <style>
+    body{background:#0d0d10;color:#f4f2ed;padding:20px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+    .preview-wrap{max-width:1120px;margin:0 auto}.preview-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid #443a1d;padding:4px 0 16px;margin-bottom:18px}.preview-head h1{font-size:20px;margin:0;color:#f5bd00}.preview-head p{margin:6px 0 0;color:#c7c1b4;font-size:13px}.preview-actions{display:flex;gap:8px;align-items:center}.preview-banner{background:#211b0c;border:1px solid #755c18;border-radius:10px;padding:12px 14px;margin-bottom:18px;color:#f5df9a;font-size:14px}.preview-banner strong{color:#ffd64a}.preview-footer{color:#aaa18e;font-size:12px;margin:14px 2px}.preview-wrap .panel{margin:12px 0}.preview-wrap .filters{align-items:end}.preview-wrap table{min-width:720px}@media(max-width:600px){body{padding:12px}.preview-head h1{font-size:18px}}
+  </style>
+</head>
+<body>
+<div class="preview-wrap">
+  <header class="preview-head"><div><h1>Gestão de Frota Martins · Demonstração</h1><p>Prévia local do fechamento semanal de KM · versão candidata 56</p></div><div class="preview-actions"><button type="button" class="mini" id="demo-reset">Reiniciar demonstração</button></div></header>
+  <div class="preview-banner"><strong>Ambiente seguro de demonstração.</strong> Os dados são fictícios e ficam somente neste navegador. Nenhum login, Supabase, motorista real ou cobrança de produção será acessado.</div>
+  <main id="main"></main>
+  <p class="preview-footer">Semana de exemplo: 30/11 a 05/12/2026. Experimente gerar a cobrança, registrar uma baixa parcial e consultar o saldo no histórico. Use “Reiniciar demonstração” para limpar os dados locais.</p>
+</div>
+<script>(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.FrotaFechamentoKm = api;
+})(typeof globalThis === 'undefined' ? this : globalThis, function () {
+  'use strict';
+
+  const TRABALHO = 'Viagem de trabalho';
+  const ORIGEM = 'fechamento_km_semanal';
+  const TIPO = 'Fechamento semanal de KM';
+  const positive = value => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : 0;
+  const cents = value => Math.round((Number(value) || 0) * 100);
+  const money = value => cents(value) / 100;
+  const tripDay = trip => trip.data_fim || trip.data || '';
+
+  function validDay(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
+    const date = new Date(value + 'T00:00:00Z');
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
+
+  function addDays(day, amount) {
+    if (!validDay(day)) throw new Error('Informe uma data válida.');
+    const date = new Date(day + 'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate() + amount);
+    return date.toISOString().slice(0, 10);
+  }
+
+  function weekStart(day) {
+    if (!validDay(day)) throw new Error('Informe uma data válida.');
+    const date = new Date(day + 'T00:00:00Z');
+    const weekday = (date.getUTCDay() + 6) % 7;
+    return addDays(day, -weekday);
+  }
+
+  function tripKilometers(trip) {
+    const initial = Number(trip?.km_inicial);
+    const final = Number(trip?.km_final);
+    if (!Number.isFinite(initial) || !Number.isFinite(final) || final < initial) return 0;
+    return final - initial;
+  }
+
+  function deduplicateTrips(trips) {
+    const ids = new Set();
+    const readings = new Set();
+    const unique = [];
+    let duplicateCount = 0;
+    for (const trip of trips || []) {
+      if (!trip || typeof trip !== 'object') continue;
+      const id = String(trip.id || '');
+      if (id && ids.has(id)) { duplicateCount++; continue; }
+      if (id) ids.add(id);
+      const initial = Number(trip.km_inicial), final = Number(trip.km_final);
+      if (trip.veiculo_id && validDay(tripDay(trip)) && Number.isFinite(initial) &&
+          Number.isFinite(final) && final > initial) {
+        const reading = [trip.motorista_id, trip.veiculo_id, tripDay(trip), initial, final].join('|');
+        if (readings.has(reading)) { duplicateCount++; continue; }
+        readings.add(reading);
+      }
+      unique.push(trip);
+    }
+    return { trips:unique, duplicateCount };
+  }
+
+  function dailyAmount(trip, driver, vehicle, splitVehicleDay) {
+    const saved = positive(trip.valor);
+    if (trip.modalidade_diaria === 'combinada') return saved;
+    const daily = positive(trip.diaria_veiculo_snapshot) || positive(vehicle?.diaria_trabalho) ||
+      positive(driver.diaria_padrao);
+    if (trip.modalidade_diaria === 'meia') return saved || money(daily / 2);
+    const amount = saved || daily;
+    return splitVehicleDay ? money(amount / 2) : amount;
+  }
+
+  function aggregateDaily(trips, driver, vehiclesById) {
+    const byDay = new Map();
+    for (const trip of trips) {
+      const day = tripDay(trip);
+      if (!byDay.has(day)) byDay.set(day, []);
+      byDay.get(day).push(trip);
+    }
+    const daily = [];
+    let totalCents = 0;
+    for (const [day, rows] of byDay) {
+      const vehicles = new Set(rows.map(row => row.veiculo_id).filter(Boolean));
+      const byVehicle = new Map();
+      let unlinkedCents = 0;
+      for (const trip of rows) {
+        const vehicle = vehiclesById.get(trip.veiculo_id) || {};
+        if (trip.modalidade_diaria === 'combinada') {
+          unlinkedCents += cents(positive(trip.valor));
+          continue;
+        }
+        const amountCents = cents(dailyAmount(trip, driver, vehicle, vehicles.size > 1));
+        if (!trip.veiculo_id) unlinkedCents += amountCents;
+        else byVehicle.set(trip.veiculo_id, Math.max(byVehicle.get(trip.veiculo_id) || 0, amountCents));
+      }
+      const amountCents = unlinkedCents + [...byVehicle.values()].reduce((sum, value) => sum + value, 0);
+      totalCents += amountCents;
+      daily.push({ day, amount:amountCents / 100, vehicleCount:vehicles.size });
+    }
+    return { amount:totalCents / 100, days:daily };
+  }
+
+  function calculate({ trips = [], driver = {}, vehicles = [], start }) {
+    const firstDay = weekStart(start);
+    const lastDay = addDays(firstDay, 5);
+    const vehiclesById = new Map((vehicles || []).map(vehicle => [vehicle.id, vehicle]));
+    const selected = (trips || []).filter(trip => trip?.status === 'Concluída' &&
+      (trip.tipo_uso || TRABALHO) === TRABALHO && trip.motorista_id === driver.id &&
+      validDay(tripDay(trip)) && tripDay(trip) >= firstDay && tripDay(trip) <= lastDay);
+    const deduped = deduplicateTrips(selected);
+    const rows = deduped.trips.sort((a,b) => tripDay(a).localeCompare(tripDay(b)) ||
+      String(a.hora_fim || a.hora || '').localeCompare(String(b.hora_fim || b.hora || '')) ||
+      String(a.veiculo_id || '').localeCompare(String(b.veiculo_id || '')) || String(a.id || '').localeCompare(String(b.id || '')));
+    const daily = aggregateDaily(rows, driver, vehiclesById);
+    const km = rows.reduce((sum, trip) => sum + tripKilometers(trip), 0);
+    const rate = positive(driver.excedente_valor_km);
+    const goal = positive(driver.meta_diaria_km);
+    const workdays = new Set(rows.map(tripDay));
+    const allowance = goal ? goal * workdays.size : rate ? daily.amount / rate : 0;
+    const excess = Math.max(0, km - allowance);
+    const extra = rate ? money(excess * rate) : 0;
+    const total = rate ? money(daily.amount + extra) : 0;
+    const missingCombined = rows.filter(trip => trip.modalidade_diaria === 'combinada' && !positive(trip.valor));
+    const vehicleIds = new Set(rows.map(trip => trip.veiculo_id).filter(Boolean));
+    const readings = rows.map(trip => ({
+      viagem_id:trip.id || null,
+      data:tripDay(trip),
+      veiculo_id:trip.veiculo_id || null,
+      veiculo:(vehiclesById.get(trip.veiculo_id)?.modelo || vehiclesById.get(trip.veiculo_id)?.placa || 'Veículo'),
+      km_inicial:Number.isFinite(Number(trip.km_inicial)) ? Number(trip.km_inicial) : null,
+      km_final:Number.isFinite(Number(trip.km_final)) ? Number(trip.km_final) : null,
+      km_rodados:tripKilometers(trip)
+    }));
+    const first = readings[0], last = readings[readings.length - 1];
+    return {
+      start:firstDay, end:lastDay, trips:rows, readings, daily:daily.days,
+      duplicateCount:deduped.duplicateCount, workdays:workdays.size,
+      km, allowance, excess, rate, dailyTotal:daily.amount, extraTotal:extra, total,
+      kmInitial:vehicleIds.size === 1 ? first?.km_inicial ?? null : null,
+      kmFinal:vehicleIds.size === 1 ? last?.km_final ?? null : null,
+      missingCombined:missingCombined.length,
+      canGenerate:rows.length > 0 && !missingCombined.length && rate > 0 && total > 0
+    };
+  }
+
+  function chargeKey(driverId, start) { return String(driverId || '') + ':' + weekStart(start); }
+
+  function findCharge(pendencias, driverId, start) {
+    const key = chargeKey(driverId, start);
+    return (pendencias || []).find(item => item.origem === ORIGEM && item.fechamento_km_chave === key);
+  }
+
+  function createCharge({ id, driver, result, createdAt }) {
+    if (!id || !driver?.id || !result?.canGenerate) throw new Error('Este fechamento ainda não pode gerar uma cobrança.');
+    const snapshot = {
+      versao:1, periodo_inicio:result.start, periodo_fim:result.end,
+      km_inicial:result.kmInitial, km_final:result.kmFinal,
+      km_rodados:result.km, franquia_km:result.allowance, km_excedente:result.excess,
+      valor_km:result.rate, valor_diarias:result.dailyTotal,
+      valor_excedente:result.extraTotal, valor_total:result.total,
+      dias_trabalhados:result.workdays, leituras:result.readings.map(row => ({...row})),
+      diarias_por_dia:result.daily.map(row => ({...row})),
+      fechada_em:createdAt
+    };
+    const period = result.start.split('-').reverse().join('/') + ' a ' + result.end.split('-').reverse().join('/');
+    return {
+      id, motorista_id:driver.id, tipo:TIPO,
+      descricao:`Semana ${period} · ${result.km.toLocaleString('pt-BR')} km · ${result.excess.toLocaleString('pt-BR')} km excedentes × ${result.rate.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}/km`,
+      vencimento:result.end, data_lancamento:createdAt,
+      valor:result.total, origem:ORIGEM,
+      fechamento_km_chave:chargeKey(driver.id,result.start),
+      fechamento_km_snapshot:snapshot,
+      criado_em:createdAt, alterado_em:createdAt
+    };
+  }
+
+  function paymentStats(charge, baixas = []) {
+    const rows = (baixas || []).filter(item => item.pendencia_id === charge.id);
+    const discount = rows.filter(item => item.tipo_lancamento === 'desconto_produtividade')
+      .reduce((sum,item) => sum + positive(item.valor),0);
+    const paid = rows.filter(item => item.tipo_lancamento !== 'desconto_produtividade')
+      .reduce((sum,item) => sum + positive(item.valor),0);
+    const balance = Math.max(0, money(positive(charge.valor) - paid - discount));
+    return { paid:money(paid), discount:money(discount), balance,
+      status:balance === 0 ? (discount > 0 && paid === 0 ? 'Quitada com desconto' : 'Quitada') : paid > 0 ? 'Pagamento parcial' : 'Pendente' };
+  }
+
+  function weeksFor(driverId, trips = [], pendencias = []) {
+    const weeks = new Set();
+    for (const trip of trips) {
+      if (trip?.motorista_id !== driverId || trip.status !== 'Concluída' ||
+          (trip.tipo_uso || TRABALHO) !== TRABALHO || !validDay(tripDay(trip))) continue;
+      weeks.add(weekStart(tripDay(trip)));
+    }
+    for (const charge of pendencias) {
+      if (charge?.origem !== ORIGEM || charge.motorista_id !== driverId) continue;
+      const start = charge.fechamento_km_snapshot?.periodo_inicio;
+      if (validDay(start)) weeks.add(weekStart(start));
+    }
+    return [...weeks].sort((a,b) => b.localeCompare(a));
+  }
+
+  return Object.freeze({ TRABALHO, ORIGEM, TIPO, validDay, addDays, weekStart, tripDay,
+    tripKilometers, deduplicateTrips, aggregateDaily, calculate, chargeKey, findCharge,
+    createCharge, paymentStats, weeksFor });
+});
+</script>
+<script>
+var demoWeek='2026-11-30';
+var demoDriver={id:'demo-motorista',nome:'Motorista demonstração',excedente_valor_km:0.5};
+var db={motoristas:[demoDriver],veiculos:[{id:'demo-spin',modelo:'Spin demonstração',placa:'ABC-1234',diaria_trabalho:130}],viagens:[],pendencias:[],baixas:[],receitas:[],despesas:[],pagamentos:[]};
+for(var i=0;i<6;i++){var day=FrotaFechamentoKm.addDays(demoWeek,i);db.viagens.push({id:'demo-trip-'+i,motorista_id:demoDriver.id,veiculo_id:'demo-spin',status:'Concluída',tipo_uso:'Viagem de trabalho',data:day,data_fim:day,km_inicial:10000+i*300,km_final:10300+i*300,modalidade_diaria:'inteira',diaria_veiculo_snapshot:130});}
+try{var saved=JSON.parse(localStorage.getItem('frota_demo_fechamento_km_v1')||'{}');if(Array.isArray(saved.pendencias))db.pendencias=saved.pendencias;if(Array.isArray(saved.baixas))db.baixas=saved.baixas;}catch{}
+var tab='Pendências',myProfile={role:'admin',nome:'Administrador de demonstração'};
+var isDriver=function(){return false},money=function(n){return Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})},esc=function(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))},date=function(s){return s?new Date(s+'T12:00:00').toLocaleDateString('pt-BR'):'—'},detailCell=function(a,b){return '<div><div class="detail-label">'+esc(a)+'</div><div class="detail-value">'+esc(b)+'</div></div>'},agoraLocal=function(){return {data:'2026-12-09',hora:'12:00'}},id=function(){return 'demo-charge-'+Date.now()},loadOnline=async function(){};
+function finance(){var rows=db.pendencias.map(function(p){var st=FrotaFechamentoKm.paymentStats(p,db.baixas);return '<div class="panel"><strong>'+esc(p.tipo)+'</strong><p>'+esc(p.descricao)+'</p><p>Total: '+money(p.valor)+' · Pago: '+money(st.paid)+' · Saldo: '+money(st.balance)+' · '+esc(st.status)+'</p></div>';}).join('');return '<section class="panel"><h2>Financeiro · Pendências</h2><p class="muted">Área simulada para você conferir a cobrança criada pelo fechamento.</p>'+ (rows||'<p class="muted">Nenhuma cobrança de demonstração ainda. Gere uma no painel abaixo.</p>')+'</section>';}
+async function save(){try{localStorage.setItem('frota_demo_fechamento_km_v1',JSON.stringify({pendencias:db.pendencias,baixas:db.baixas}));}catch{}render();}
+function render(){document.querySelector('#main').innerHTML=finance();}
+function value(n){return Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2});}
+</script>
+<script>(() => {
+  const km = window.FrotaFechamentoKm;
+  if (!km || typeof finance !== 'function') return;
+  let motoristaSelecionado = '';
+  let diaSelecionado = '';
+  let aviso = '';
+  const value = number => Number(number || 0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+  const dinheiro = number => money(number);
+  const statusCharge = (charge, baixas) => km.paymentStats(charge,baixas);
+
+  function financialFields(result, charge) {
+    if (charge) {
+      const saved = charge.fechamento_km_snapshot || {};
+      const stats = statusCharge(charge,db.baixas);
+      return { km:saved.km_rodados, allowance:saved.franquia_km, excess:saved.km_excedente,
+        rate:saved.valor_km, daily:saved.valor_diarias, extra:saved.valor_excedente,
+        total:charge.valor, paid:stats.paid, discount:stats.discount, balance:stats.balance,
+        status:stats.status, saved };
+    }
+    return { km:result.km, allowance:result.allowance, excess:result.excess,
+      rate:result.rate, daily:result.dailyTotal, extra:result.extraTotal,
+      total:result.total, paid:0, discount:0, balance:result.total,
+      status:result.canGenerate ? 'Prévia' : 'Sem cobrança disponível', saved:null };
+  }
+
+  function mileageTable(result, snapshot) {
+    const readings = snapshot?.leituras || result.readings;
+    if (!readings.length) return '<p class="muted">Nenhuma viagem de trabalho concluída nesta semana.</p>';
+    const body = readings.map(item => `<tr><td>${esc(date(item.data))}</td><td>${esc(item.veiculo||'Veículo')}</td><td>${item.km_inicial==null?'—':value(item.km_inicial)+' km'}</td><td>${item.km_final==null?'—':value(item.km_final)+' km'}</td><td>${value(item.km_rodados)} km</td></tr>`).join('');
+    return `<div style="overflow-x:auto"><table class="report-table"><thead><tr><th>Data</th><th>Veículo</th><th>KM inicial</th><th>KM final</th><th>KM rodados</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+
+  function historyTable(driver) {
+    const weeks = km.weeksFor(driver.id,db.viagens,db.pendencias);
+    if (!weeks.length) return '<p class="muted">Ainda não há semanas de trabalho concluídas para este motorista.</p>';
+    const rows = weeks.map(start => {
+      const charge = km.findCharge(db.pendencias,driver.id,start);
+      const result = charge ? null : km.calculate({trips:db.viagens,driver,vehicles:db.veiculos,start});
+      const fields = financialFields(result || {},charge);
+      return `<tr><td>${esc(date(start))} a ${esc(date(km.addDays(start,5)))}</td><td>${fields.km==null?'—':value(fields.km)+' km'}</td><td>${fields.allowance==null?'—':value(fields.allowance)+' km'}</td><td>${fields.excess==null?'—':value(fields.excess)+' km'}</td><td>${dinheiro(fields.total)}</td><td>${dinheiro(fields.paid)}</td><td>${dinheiro(fields.balance)}</td><td>${esc(fields.status)}</td><td><button type="button" class="mini" data-fechamento-semana="${start}">Consultar</button></td></tr>`;
+    }).join('');
+    return `<div style="overflow-x:auto"><table class="report-table"><thead><tr><th>Semana</th><th>KM</th><th>Franquia</th><th>Excedentes</th><th>Total</th><th>Pago</th><th>Saldo</th><th>Situação</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+
+  function painelSemanal() {
+    if (myProfile?.role !== 'admin') return '';
+    const drivers = db.motoristas || [];
+    if (!drivers.length) return '<section class="panel"><h2>Fechamento semanal de KM</h2><p class="muted">Cadastre um motorista para consultar os fechamentos.</p></section>';
+    if (!drivers.some(driver => driver.id === motoristaSelecionado)) motoristaSelecionado = drivers[0].id;
+    if (!diaSelecionado) diaSelecionado = agoraLocal().data;
+    const driver = drivers.find(item => item.id === motoristaSelecionado);
+    const start = km.weekStart(diaSelecionado);
+    diaSelecionado = start;
+    const end = km.addDays(start,5);
+    const result = km.calculate({trips:db.viagens,driver,vehicles:db.veiculos,start});
+    const charge = km.findCharge(db.pendencias,driver.id,start);
+    const fields = financialFields(result,charge);
+    const metrics = `<div class="detail-grid">${detailCell('KM inicial',result.kmInitial==null?'Vários veículos':value(result.kmInitial)+' km')}${detailCell('KM final',result.kmFinal==null?'Vários veículos':value(result.kmFinal)+' km')}${detailCell('KM rodados',value(fields.km)+' km')}${detailCell('Franquia permitida',value(fields.allowance)+' km')}${detailCell('KM excedentes',value(fields.excess)+' km')}${detailCell('Diárias usadas na franquia',dinheiro(fields.daily))}${detailCell('Valor por KM excedente',dinheiro(fields.rate))}${detailCell('Valor do excedente',dinheiro(fields.extra))}${detailCell('Total da cobrança',dinheiro(fields.total))}${detailCell('Valor pago',dinheiro(fields.paid))}${detailCell('Saldo restante',dinheiro(fields.balance))}${detailCell('Situação',fields.status)}</div>`;
+    const missing = result.missingCombined ? `<p class="muted">Há ${result.missingCombined} viagem(ns) combinada(s) sem valor informado. Complete o acerto antes de fechar.</p>` : '';
+    const duplicate = result.duplicateCount ? `<p class="muted">${result.duplicateCount} registro(s) duplicado(s) foram ignorados no cálculo.</p>` : '';
+    const noRate = !fields.rate ? '<p class="muted">Cadastre a tarifa de KM excedente do motorista para liberar a cobrança.</p>' : '';
+    const button = !charge && result.canGenerate ? '<button type="button" class="btn" data-fechamento-gerar>Gerar cobrança em Pendências</button>' : '';
+    const saved = charge ? '<p class="muted">Fechamento salvo. Os valores desta cobrança não mudam quando as tarifas futuras forem atualizadas.</p>' : '';
+    const selected = drivers.map(item=>`<option value="${esc(item.id)}" ${item.id===driver.id?'selected':''}>${esc(item.nome||'Motorista')}</option>`).join('');
+    const shift = n => km.addDays(start,n*7);
+    return `<section class="panel" id="fechamento-km-semanal"><h2>Consulta e fechamento semanal de KM</h2><p class="muted">Apenas viagens concluídas de trabalho, de segunda a sábado. A franquia e o valor seguem as diárias e tarifas salvas nas viagens e no cadastro do motorista.</p><div class="filters"><label>Motorista<select class="control" data-fechamento-motorista>${selected}</select></label><label>Data da semana<input class="control" type="date" data-fechamento-data value="${start}"></label><button type="button" class="mini" data-fechamento-deslocar="-1">Semana anterior</button><button type="button" class="mini" data-fechamento-deslocar="1" ${shift(1)>km.weekStart(agoraLocal().data)?'disabled':''}>Próxima semana</button></div><p><strong>Período:</strong> ${esc(date(start))} a ${esc(date(end))}</p>${aviso?`<p class="muted" role="status">${esc(aviso)}</p>`:''}${metrics}${missing}${noRate}${duplicate}${saved}${mileageTable(result,fields.saved)}${button}<h3>Histórico de fechamentos</h3>${historyTable(driver)}</section>`;
+  }
+
+  const financeAnterior = finance;
+  finance = function () {
+    const html = financeAnterior();
+    return tab === 'Pendências' && myProfile?.role === 'admin' ? html + painelSemanal() : html;
+  };
+
+  document.addEventListener('change',event=>{
+    if (event.target.matches('[data-fechamento-motorista]')) {
+      motoristaSelecionado = event.target.value; aviso=''; render();
+    } else if (event.target.matches('[data-fechamento-data]')) {
+      diaSelecionado = event.target.value; aviso=''; render();
+    }
+  });
+  document.addEventListener('click',async event=>{
+    const consult = event.target.closest('[data-fechamento-semana]');
+    if (consult) { diaSelecionado=consult.dataset.fechamentoSemana; aviso=''; render(); document.querySelector('#fechamento-km-semanal')?.scrollIntoView({block:'start'}); return; }
+    const move = event.target.closest('[data-fechamento-deslocar]');
+    if (move) { diaSelecionado=km.addDays(km.weekStart(diaSelecionado),Number(move.dataset.fechamentoDeslocar)*7); aviso=''; render(); return; }
+    const generate = event.target.closest('[data-fechamento-gerar]');
+    if (!generate) return;
+    if (myProfile?.role !== 'admin' || isDriver()) return;
+    generate.disabled=true;
+    const driver=db.motoristas.find(item=>item.id===motoristaSelecionado);
+    const start=km.weekStart(diaSelecionado);
+    try {
+      if (!driver) throw new Error('Selecione um motorista.');
+      const existing=km.findCharge(db.pendencias,driver.id,start);
+      if (existing) throw new Error('Esta cobrança desta semana já existe.');
+      const result=km.calculate({trips:db.viagens,driver,vehicles:db.veiculos,start});
+      if (!result.canGenerate) throw new Error(result.missingCombined ? 'Informe o valor das viagens combinadas antes de gerar a cobrança.' : 'Esta semana ainda não pode gerar uma cobrança. Confira as viagens e a tarifa do motorista.');
+      const createdAt=new Date().toISOString();
+      const charge=km.createCharge({id:id(),driver,result,createdAt});
+      db.pendencias.push(charge);
+      try { await save(); aviso='Cobrança semanal salva em Financeiro → Pendências.'; }
+      catch (error) { db.pendencias=db.pendencias.filter(item=>item.id!==charge.id); throw error; }
+    } catch (error) {
+      aviso=error.message || 'Não foi possível salvar a cobrança.';
+      if (/duplicate|unique|frota_records_weekly_km_charge_unique/i.test(aviso)) {
+        try { await loadOnline(true); } catch { /* Preserva o aviso se a sincronização estiver indisponível. */ }
+        aviso='Outra sessão já gerou esta cobrança. O histórico foi atualizado.';
+      }
+      render();
+    } finally { generate.disabled=false; }
+  });
+})();
+</script>
+<script>
+var demoFinanceWithWeeklyPanel=finance;
+finance=function(){var html=demoFinanceWithWeeklyPanel();var charge=db.pendencias.find(function(p){return p.origem===FrotaFechamentoKm.ORIGEM});if(!charge)return html;var stats=FrotaFechamentoKm.paymentStats(charge,db.baixas);var actions=stats.balance>0?'<div class="filters"><label>Valor da baixa (R$)<input class="control" id="demo-payment-amount" type="number" min="0.01" step="0.01" value="50"></label><button class="mini" type="button" data-demo-payment="'+esc(charge.id)+'">Registrar baixa parcial</button><button class="mini" type="button" data-demo-payment="'+esc(charge.id)+'" data-demo-full="true">Quitar saldo</button></div>':'<p class="muted">Esta cobrança de demonstração está quitada.</p>';var card='<section class="panel" id="demo-charge-panel"><h3>Cobrança gerada nesta demonstração</h3><p>Total: <strong>'+money(charge.valor)+'</strong> · Pago: <strong>'+money(stats.paid)+'</strong> · Saldo: <strong>'+money(stats.balance)+'</strong></p>'+actions+'</section>';return html.replace('<h3>Histórico de fechamentos</h3>',card+'<h3>Histórico de fechamentos</h3>');};
+document.addEventListener('DOMContentLoaded',function(){render();var dateInput=document.querySelector('[data-fechamento-data]');if(dateInput){dateInput.value=demoWeek;dateInput.dispatchEvent(new Event('change',{bubbles:true}));}});
+document.addEventListener('click',function(event){var pay=event.target.closest('[data-demo-payment]');if(pay){var charge=db.pendencias.find(function(p){return p.id===pay.dataset.demoPayment});if(!charge)return;var stats=FrotaFechamentoKm.paymentStats(charge,db.baixas);var requested=Number(document.querySelector('#demo-payment-amount')?.value);if(pay.dataset.demoFull!=='true'&&(!Number.isFinite(requested)||requested<=0)){window.alert('Digite um valor maior que zero.');return;}var amount=pay.dataset.demoFull==='true'?stats.balance:Math.min(stats.balance,requested);db.baixas.push({id:'demo-baixa-'+Date.now(),pendencia_id:charge.id,valor:amount,data:agoraLocal().data});save();return;}if(event.target.closest('#demo-reset')){try{localStorage.removeItem('frota_demo_fechamento_km_v1');}catch{}location.reload();}});
+</script>
+</body>
+</html>
