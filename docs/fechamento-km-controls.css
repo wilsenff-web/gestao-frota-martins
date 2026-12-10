@@ -1,0 +1,81 @@
+/* Controles do fechamento semanal: quatro campos uniformes em telas largas. */
+#fechamento-km-semanal .filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+#fechamento-km-semanal .filters > label {
+  display: flex;
+  flex: initial;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
+#fechamento-km-semanal .filters > label > select,
+#fechamento-km-semanal .filters > label > input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  min-height: 46px;
+}
+
+#fechamento-km-semanal .filters > .km-week-button {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  min-height: 46px;
+  padding: 8px 28px;
+  border: 1px solid rgba(245, 189, 0, .42);
+  border-radius: 12px;
+  background: var(--field, #1d1d23);
+  color: var(--text, #f4f2ed);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+#fechamento-km-semanal .filters > .km-week-button::before {
+  position: absolute;
+  left: 13px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold, #f5bd00);
+  content: "";
+}
+
+#fechamento-km-semanal .filters > .km-week-button:hover:not(:disabled) {
+  border-color: var(--gold, #f5bd00);
+  background: var(--gold-soft, rgba(245, 189, 0, .1));
+  color: var(--gold, #f5bd00);
+}
+
+#fechamento-km-semanal .filters > .km-week-button:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+}
+
+@media (max-width: 900px) {
+  #fechamento-km-semanal .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 360px) {
+  #fechamento-km-semanal .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

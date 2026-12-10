@@ -6,6 +6,7 @@ const root = path.join(__dirname, 'docs');
 const files = new Map([
   ['/preview-fechamento-km.html', ['preview-fechamento-km.html', 'text/html; charset=utf-8']],
   ['/app.css', ['app.css', 'text/css; charset=utf-8']],
+  ['/fechamento-km-controls.css', ['fechamento-km-controls.css', 'text/css; charset=utf-8']],
   ['/fechamento-km-core.js', ['fechamento-km-core.js', 'text/javascript; charset=utf-8']],
   ['/fechamento-km-admin.js', ['fechamento-km-admin.js', 'text/javascript; charset=utf-8']]
 ]);
